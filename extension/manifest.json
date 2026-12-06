@@ -1,9 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Shader Studio for YouTube",
-  "version": "1.1.0",
-  "description": "A container for GLSL video effects on YouTube, with built-in ambient light. Ships with 5 effects; edit them or add your own as vec3 customEffect(vec2 uv).",
+  "version": "1.2.0",
+  "description": "GLSL video effects and ambient light for YouTube. Runs only on youtube.com, entirely on your device.",
   "permissions": ["storage"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
   "action": {
     "default_title": "Shader Studio",
     "default_popup": "popup.html"

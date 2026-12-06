@@ -1,47 +1,351 @@
-# Shader Studio for YouTube
+<div align="center">
 
-A container for GLSL video effects. It ships with 5 effects, you can edit them, and you can add your own.
-Every effect is just one function:
+<img src="docs/images/banner.svg" alt="Shader Studio for YouTube" width="100%">
+
+<br>
+
+[![Version](https://img.shields.io/github/v/release/ducklingmac/shader-studio?style=for-the-badge&color=7c5cff&label=version)](https://github.com/ducklingmac/shader-studio/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-19c8ff?style=for-the-badge)](LICENSE)
+[![Manifest V3](https://img.shields.io/badge/manifest-v3-ff5fa2?style=for-the-badge)](extension/manifest.json)
+[![Privacy](https://img.shields.io/badge/network%20requests-0-6fdc8c?style=for-the-badge)](#-privacy--security)
+
+**Turn any YouTube video into a kaleidoscope, a concert LED wall, a glitchy VHS tape or a neon sketch.**<br>
+Pick an effect, add a soft ambient glow, or write your own shader in a few lines of GLSL.
+
+[Install](#-install) · [Features](#-features) · [Write your own effect](#-write-your-own-effect) · [Privacy](#-privacy--security) · [Troubleshooting](#-troubleshooting) · [Changelog](CHANGELOG.md)
+
+</div>
+
+---
+
+## ✨ Features
+
+| | |
+| --- | --- |
+| 🎛️ **Four modes** | **Off**, **Ambient only**, **Effect only**, or **Effect + Ambient**. Switch from the popup or press `Alt`+`E` on YouTube. |
+| 🎨 **5 built-in effects** | Kaleidoscope, Concert LED Wall, Water Ripple, Glitch / VHS and Neon Edges. Edit any of them and reset it later. |
+| 🧪 **Your own effects** | Every effect is one small function, `vec3 customEffect(vec2 uv)`. Write it in the popup and see it **live** on the video. |
+| 🎵 **Music reactive** | Effects can react to bass, mids, treble and beats through ready-made variables such as `uBass` and `uBeat`. |
+| 🌈 **Ambient light** | A soft glow behind the player that follows the picture. Three sliders: *Intensity*, *Size*, *Saturation*. |
+| ⚡ **Light on your computer** | Three performance presets, and it does no work while the tab is hidden or the video is off screen. |
+| 🔒 **Private by design** | Runs only on `youtube.com`, asks for one permission (`storage`) and makes **no network requests**. |
+
+<div align="center">
+<img src="docs/images/effects.png" alt="The five built-in effects shown on a test image" width="860">
+<br><sub>The original picture and the five built-in effects (rendered here on a test image).</sub>
+</div>
+
+## 📸 The popup
+
+<div align="center">
+<img src="docs/images/popup.png" alt="The Shader Studio popup" width="330">
+</div>
+
+Choose a mode, pick an effect chip, open **Edit code** to change it, and adjust the glow and the performance preset. Everything applies instantly to the open YouTube tab.
+
+---
+
+## 🚀 Install
+
+> [!NOTE]
+> Shader Studio is not on the Chrome Web Store yet, so you install it as an *unpacked extension*. It takes about a minute and works in **Brave, Google Chrome, Microsoft Edge** and other Chromium browsers.
+
+1. **Download** the latest `shader-studio-vX.Y.Z.zip` from the [Releases page](https://github.com/ducklingmac/shader-studio/releases) and unzip it.
+   Or clone the repository: `git clone https://github.com/ducklingmac/shader-studio.git`
+2. Open your browser's extensions page:
+   - Brave: `brave://extensions`
+   - Chrome: `chrome://extensions`
+   - Edge: `edge://extensions`
+3. Turn on **Developer mode** (top right).
+4. Click **Load unpacked** and choose the folder that contains `manifest.json` (the `extension` folder if you cloned the repository).
+5. Open any YouTube video and click the **Shader Studio** icon in the toolbar. Pin it with the puzzle-piece menu if you want it always visible.
+
+<details>
+<summary><b>Updating to a new version</b></summary>
+
+Download the new release (or `git pull`), then open the extensions page and click the **reload** (circular arrow) button on the Shader Studio card. Your saved effects and settings are kept.
+
+</details>
+
+<details>
+<summary><b>Using an older userscript or another ambient-light extension?</b></summary>
+
+Turn them off while Shader Studio is on. Two scripts drawing on the same video fight each other, and two ambient glows stack on top of each other.
+
+</details>
+
+---
+
+## 🎬 How to use it
+
+1. Open a YouTube video.
+2. Click the extension icon and choose a **mode**.
+3. Click an **effect chip** to switch effects. The video changes immediately.
+4. Tune the **Ambient light** sliders and the **Performance** preset.
+
+### Modes
+
+| Mode | What you get | Keyboard |
+| --- | --- | --- |
+| **Off** | Plain YouTube, nothing running | `Alt`+`E` cycles through the modes in this order: |
+| **Ambient** | Only the soft glow behind the video | **Effect + Ambient** → **Effect only** → **Ambient only** → **Off** |
+| **Effect** | Only the video effect | |
+| **Both** | The effect, with the glow following it | |
+
+A small label in the corner of the player shows the new mode when you press `Alt`+`E`.
+
+### Performance
+
+| Preset | Effect resolution | Effect frame rate | Glow updates | Best for |
+| --- | --- | --- | --- | --- |
+| **Light** | 50 % | 30 fps | 8 / second | Laptops on battery, older GPUs |
+| **Balanced** *(default)* | 75 % | 60 fps | 12 / second | Most computers |
+| **High** | 100 % | 60 fps | 20 / second | Strong GPUs, big screens |
+
+It also saves work on its own: nothing is drawn while the tab is in the background or the video is scrolled out of view, a paused video refreshes slowly, and **Ambient only** never starts WebGL or the audio analyser.
+
+---
+
+## 🧪 Write your own effect
+
+An effect is a single function. It receives a position `uv` on the screen (`0,0` is bottom-left, `1,1` is top-right) and returns a colour.
 
 ```glsl
+// The simplest effect: show the video as it is.
 vec3 customEffect(vec2 uv) {
-    return pick(uv);   // pick(uv) = the video colour at uv
+    return pick(uv);
 }
 ```
 
-## Install (Brave / Chrome)
+Open the popup, click **+ New**, open **Edit code**, paste your function, and the video changes as you type. Only code that compiles is saved, and errors appear under the editor with **your own line numbers**.
 
-1. Open `brave://extensions` (or `chrome://extensions`).
-2. Turn on **Developer mode**.
-3. Click **Load unpacked** and choose the `extension` folder.
-4. Open a YouTube video and click the extension icon.
+### Everything you can use
 
-## Using it
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `pick(vec2 uv)` | function | The video colour at `uv`. Outside `0..1` it mirrors, so it never goes black. |
+| `uTime` | `float` | Seconds since the page loaded. |
+| `uResolution` | `vec2` | Size of the picture in pixels. |
+| `uBass` | `float` | Low sounds, `0..1`. |
+| `uMid` | `float` | Middle sounds and voices, `0..1`. |
+| `uTreble` | `float` | High sounds, `0..1`. |
+| `uBeat` | `float` | Jumps to `1` on a kick drum, then fades back to `0`. |
+| `uSpin` | `float` | A rotation angle that keeps growing and speeds up with the bass. |
+| `PI` | constant | `3.14159265359` |
 
-- **Dropdown:** choose the active effect. It applies to the open YouTube tab immediately.
-- **+ New / Duplicate:** make your own. **Reset** restores a built-in effect. **Delete** removes your own.
-- **Toggle switch** in the popup, or **Alt+E** on YouTube, turns the effect on and off.
-- Only code that compiles is saved; errors show under the editor with your own line numbers.
+You can write helper functions above `customEffect`, and use any GLSL ES 1.00 function (`sin`, `mix`, `smoothstep`, `fract`, `length`, ...).
 
-## Ambient light
+### Examples to try
 
-A soft glow behind the player that follows whatever the effect is showing (or the original video when the effect is off).
-Three settings in the popup: **Intensity**, **Size**, **Saturation**, plus an on/off switch.
-Turn off any other ambient-light extension while this one is on, otherwise the two glows stack.
+<details>
+<summary><b>Pixelate that gets chunkier on every beat</b></summary>
 
-## Available in your code
+```glsl
+// Pixelate: blocks get bigger on every beat
+vec3 customEffect(vec2 uv) {
+    float cells = mix(160.0, 40.0, uBeat);
+    vec2 g = (floor(uv * cells) + 0.5) / cells;
+    return pick(g);
+}
+```
 
-| Name | Meaning |
-| --- | --- |
-| `pick(vec2 uv)` | video colour at `uv` (0..1); outside the edges it mirrors |
-| `uTime` | seconds since the page loaded |
-| `uResolution` | canvas size in pixels |
-| `uBass`, `uMid`, `uTreble` | music loudness, 0..1 |
-| `uBeat` | jumps to 1 on a kick, then fades to 0 |
-| `uSpin` | rotation angle that speeds up with the bass |
-| `PI` | 3.14159265359 |
+</details>
 
-## Notes
+<details>
+<summary><b>Black and white that blooms into colour with the bass</b></summary>
 
-- Music reactions start after you click or press a key on the page once (so the sound is never muted).
-- DRM-protected videos can't be read by WebGL; the original video is shown for those.
+```glsl
+// Black and white that blooms into colour with the bass
+vec3 customEffect(vec2 uv) {
+    vec3 c = pick(uv);
+    float grey = dot(c, vec3(0.299, 0.587, 0.114));
+    return mix(vec3(grey), c, clamp(uBass * 2.0, 0.0, 1.0));
+}
+```
+
+</details>
+
+<details>
+<summary><b>Mirror the left half onto the right half</b></summary>
+
+```glsl
+// Left half mirrored onto the right half
+vec3 customEffect(vec2 uv) {
+    uv.x = 0.5 - abs(uv.x - 0.5);
+    return pick(uv);
+}
+```
+
+</details>
+
+### Tips
+
+- **Start from a built-in effect.** Click **Duplicate**, then change numbers and watch what moves.
+- **Aspect ratio:** `uv` is stretched to the video's shape. For round shapes, multiply `p.x` by `uResolution.x / uResolution.y`. The Kaleidoscope effect shows how.
+- **Keep it light.** Fewer `pick()` calls per pixel means a smoother video. Neon Edges uses eight, which is already plenty.
+- **Broke something?** Select a built-in effect and press **Reset** to get the original code back.
+
+---
+
+## 🎞️ The built-in effects
+
+| Effect | What it does | Reacts to music |
+| --- | --- | --- |
+| **Kaleidoscope** | Six mirrored slices of the middle of the video that slowly turn around. | No |
+| **Concert LED Wall** | Bass makes it zoom, beats flash and split the colours, and stage light beams sweep out from the centre. | Yes, strongly |
+| **Water Ripple** | Circular waves spread from the middle and get stronger with the bass. | Yes |
+| **Glitch / VHS** | Horizontal bands jump sideways, colours split and scanlines run across. Beats make it much heavier. | Yes |
+| **Neon Edges** | An edge detector turns the picture into glowing, colour-shifting outlines. | Yes |
+
+> [!WARNING]
+> Concert LED Wall and Glitch / VHS can **flash and strobe** on strong beats. Avoid them if you are sensitive to flashing lights.
+
+---
+
+## 🔒 Privacy & security
+
+Shader Studio only changes how the video looks on your own screen. It has no server, no account and no tracking.
+
+- **Only YouTube.** It runs on `https://www.youtube.com/*` and nowhere else.
+- **One permission.** `storage`, used to remember your settings. It does **not** ask for tabs, history, cookies, browsing data or "all sites".
+- **Settings stay on your device.** They use `chrome.storage.local`, which is not synced to your browser account.
+- **No network.** The code contains no `fetch`, no WebSocket and no analytics. It loads no remote scripts and uses no `eval`.
+- **Your sound is not recorded.** The audio is analysed in memory to find the beat, then discarded.
+- **Effects are sandboxed by the GPU.** A custom effect is GLSL that runs on the graphics card. It can only compute colours. It cannot read the page, your cookies or the network.
+- **Strict content security policy** on the extension's own pages (`script-src 'self'`).
+- **Small and readable.** There is no build step and no dependencies. What you see in `extension/` is exactly what runs.
+
+You can verify the claims yourself:
+
+```bash
+# should print nothing
+grep -rnE "fetch\(|XMLHttpRequest|WebSocket|sendBeacon|eval\(|new Function|innerHTML" extension/
+```
+
+> [!NOTE]
+> A very heavy custom effect can slow down your graphics card. If YouTube gets sluggish, switch to **Light** or **Off**.
+
+---
+
+## 🛠️ Troubleshooting
+
+<details>
+<summary><b>I installed it but nothing changes on YouTube</b></summary>
+
+- Reload the YouTube tab after installing or updating the extension.
+- Open the popup and check the mode is not **Off**.
+- Make sure the extension is **enabled** on the extensions page.
+- Press `F12`, open the **Console**, and filter for `Shader Studio`. You should see `loaded` and then `first frame drawn`.
+
+</details>
+
+<details>
+<summary><b>The video is black or shows the normal picture</b></summary>
+
+Some videos (DRM-protected films and rentals) cannot be read by WebGL. Shader Studio detects this, shows the normal video, and writes `Cannot read this video into WebGL` to the console. Ordinary videos work.
+
+</details>
+
+<details>
+<summary><b>The effect does not react to the music</b></summary>
+
+Click or press a key on the page once. The browser only lets extensions listen to the sound after you interact with the page, and Shader Studio waits so that it can never mute the video. Quiet or very bass-light songs also give weaker reactions.
+
+</details>
+
+<details>
+<summary><b>My custom effect shows an error</b></summary>
+
+The status line under the editor shows the compiler message with your own line number. Common causes:
+
+- The function must be named exactly `vec3 customEffect(vec2 uv)`.
+- GLSL needs decimal points: write `2.0`, not `2`, when a `float` is expected.
+- Every statement ends with a semicolon.
+
+</details>
+
+<details>
+<summary><b>The glow looks doubled</b></summary>
+
+Another ambient-light extension is running too. Turn one of them off.
+
+</details>
+
+<details>
+<summary><b>It feels slow</b></summary>
+
+Choose the **Light** preset, use a lighter effect, or switch to **Ambient only**. Make sure your browser has hardware acceleration turned on (`brave://settings/system` or `chrome://settings/system`).
+
+</details>
+
+<details>
+<summary><b>The glow does not appear in fullscreen</b></summary>
+
+That is on purpose. In fullscreen the video fills the whole screen, so there is no room for a glow. The effect itself still works.
+
+</details>
+
+---
+
+## ⚠️ Known limits
+
+- Only `www.youtube.com` watch pages are supported (not YouTube Music, Shorts layouts or embedded players on other sites).
+- DRM-protected videos cannot be processed (see above).
+- YouTube changes its page structure from time to time. If the glow or the effect stops showing after a YouTube update, please [open an issue](https://github.com/ducklingmac/shader-studio/issues).
+- Tested on Chromium-based browsers (Brave on Linux). Firefox is not supported.
+
+## 🗂️ Project layout
+
+```text
+shader-studio/
+├── extension/
+│   ├── manifest.json     # Manifest V3, one permission, YouTube only
+│   ├── shared.js         # wraps your customEffect() in a full shader and compiles it
+│   ├── defaults.js       # the 5 built-in effects (plain GLSL text)
+│   ├── content.js        # runs on YouTube: renderer, audio analysis, ambient glow
+│   ├── popup.html        # the popup
+│   ├── popup.css
+│   └── popup.js          # popup logic: modes, effect editor, settings
+├── docs/images/          # banner and screenshots
+├── CHANGELOG.md
+├── LICENSE
+└── README.md
+```
+
+### How it works
+
+1. `content.js` finds YouTube's `<video>` and draws a WebGL canvas exactly on top of it.
+2. Each frame, the video is uploaded as a texture. Your `customEffect()` runs once per pixel on the GPU.
+3. A Web Audio analyser (in memory only) turns the sound into `uBass`, `uMid`, `uTreble` and `uBeat`.
+4. For ambient light, the result is copied into a tiny 64×36 canvas that CSS stretches and blurs behind the player.
+
+## 🧑‍💻 Development
+
+There is no build step. Edit files in `extension/`, then click **reload** on the extensions page and refresh YouTube.
+
+```bash
+# quick syntax check
+for f in extension/*.js; do node --check "$f"; done
+```
+
+Contributions are welcome: new built-in effects, bug fixes and ideas. Please open an issue first for larger changes.
+
+## 🗺️ Ideas for later
+
+- Export and import effects as JSON to share them
+- Per-effect speed and intensity sliders
+- More built-in effects (tunnel, plasma, pixelate)
+- A Chrome Web Store release
+
+## 📜 License
+
+Released under the [MIT License](LICENSE). You may use, change and share it freely, as long as the copyright notice stays.
+
+## ⚖️ Disclaimer
+
+Shader Studio is an independent project. It is **not affiliated with, endorsed by or sponsored by YouTube or Google**. "YouTube" is a trademark of Google LLC.
+
+<div align="center">
+<br>
+<sub>If you enjoy it, a ⭐ on the repository helps other people find it.</sub>
+</div>

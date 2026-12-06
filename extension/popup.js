@@ -9,8 +9,19 @@ vec3 customEffect(vec2 uv) {
     return pick(uv);
 }
 `;
+  const PERF_HINTS = {
+    light: 'Half resolution, 30 fps. Easiest on battery and GPU.',
+    balanced: 'Good looks with moderate load (recommended).',
+    high: 'Full resolution, 60 fps. Uses the most GPU.'
+  };
 
-  const state = { enabled: true, activeId: null, effects: [], ambient: { ...SS.DEFAULT_AMBIENT } };
+  const state = {
+    mode: 'both',
+    perf: 'balanced',
+    activeId: null,
+    effects: [],
+    ambient: { ...SS.DEFAULT_AMBIENT }
+  };
   const current = () => state.effects.find((e) => e.id === state.activeId);
   const persistEffects = () => chrome.storage.local.set({ activeId: state.activeId, effects: state.effects });
 
@@ -28,10 +39,17 @@ vec3 customEffect(vec2 uv) {
     return null;
   }
 
+  const hueOf = (id) => {
+    let h = 0;
+    for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360;
+    return h;
+  };
+
   // ---------- load ----------
   async function load() {
-    const s = await chrome.storage.local.get(['enabled', 'activeId', 'effects', 'ambient']);
-    state.enabled = s.enabled !== false;
+    const s = await chrome.storage.local.get(['mode', 'perf', 'activeId', 'effects', 'ambient', 'enabled']);
+    state.mode = SS.resolveMode(s);
+    if (SS.PERF[s.perf]) state.perf = s.perf;
     state.ambient = { ...SS.DEFAULT_AMBIENT, ...(s.ambient || {}) };
     state.effects = Array.isArray(s.effects) && s.effects.length ? s.effects : clone(SS.DEFAULT_EFFECTS);
     // built-in effects can't be deleted, so make sure they all exist
@@ -43,75 +61,131 @@ vec3 customEffect(vec2 uv) {
   }
 
   // ---------- render ----------
-  function render() {
-    const sel = $('effectSelect');
-    sel.textContent = '';
+  function renderModes() {
+    document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === state.mode));
+    $('effectCard').classList.toggle('dim', state.mode === 'off' || state.mode === 'ambient');
+    $('ambientCard').classList.toggle('dim', state.mode === 'off' || state.mode === 'effect');
+    $('perfCard').classList.toggle('dim', state.mode === 'off');
+  }
+
+  function renderChips() {
+    const box = $('chips');
+    box.textContent = '';
     for (const fx of state.effects) {
-      const o = document.createElement('option');
-      o.value = fx.id;
-      o.textContent = fx.name;
-      if (fx.id === state.activeId) o.selected = true;
-      sel.appendChild(o);
+      const b = document.createElement('button');
+      b.className = 'chip' + (fx.id === state.activeId ? ' on' : '');
+      b.dataset.id = fx.id;
+      const dot = document.createElement('i');
+      dot.style.background = 'hsl(' + hueOf(fx.id) + ' 85% 60%)';
+      const label = document.createElement('span');
+      label.textContent = fx.name;
+      b.append(dot, label);
+      box.appendChild(b);
     }
+    const add = document.createElement('button');
+    add.className = 'chip add';
+    add.id = 'btnNew';
+    add.textContent = '+ New';
+    box.appendChild(add);
+  }
+
+  function renderEditor() {
     const fx = current();
     $('name').value = fx.name;
     $('code').value = fx.code;
-    $('enabled').checked = state.enabled;
     $('btnReset').disabled = !fx.builtin;
     $('btnDelete').disabled = !!fx.builtin;
     setStatus('');
   }
 
   function renderAmbient() {
-    const a = state.ambient;
-    $('ambEnabled').checked = a.enabled;
-    $('ambIntensity').value = a.intensity;
-    $('ambSize').value = a.size;
-    $('ambSat').value = a.saturation;
-    $('ambControls').classList.toggle('off', !a.enabled);
+    $('ambIntensity').value = state.ambient.intensity;
+    $('ambSize').value = state.ambient.size;
+    $('ambSat').value = state.ambient.saturation;
   }
 
-  const saveAmbient = () => chrome.storage.local.set({ ambient: state.ambient });
+  function renderPerf() {
+    document.querySelectorAll('#perf button').forEach((b) => b.classList.toggle('on', b.dataset.perf === state.perf));
+    $('perfHint').textContent = PERF_HINTS[state.perf];
+  }
+
+  function renderAll() {
+    renderModes();
+    renderChips();
+    renderEditor();
+    renderAmbient();
+    renderPerf();
+  }
 
   let timer = null;
+  const setMode = (m) => {
+    state.mode = m;
+    chrome.storage.local.set({ mode: m });
+    renderModes();
+  };
 
   // ---------- events ----------
-  $('ambEnabled').addEventListener('change', (e) => {
-    state.ambient.enabled = e.target.checked;
-    $('ambControls').classList.toggle('off', !state.ambient.enabled);
-    saveAmbient();
+  $('modes').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-mode]');
+    if (b) setMode(b.dataset.mode);
   });
+
+  $('perf').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-perf]');
+    if (!b) return;
+    state.perf = b.dataset.perf;
+    chrome.storage.local.set({ perf: state.perf });
+    renderPerf();
+  });
+
   [['ambIntensity', 'intensity'], ['ambSize', 'size'], ['ambSat', 'saturation']].forEach(([id, key]) => {
     $(id).addEventListener('input', (e) => {
       state.ambient[key] = parseFloat(e.target.value);
-      saveAmbient();
+      chrome.storage.local.set({ ambient: state.ambient });
     });
   });
 
-  $('enabled').addEventListener('change', (e) => {
-    state.enabled = e.target.checked;
-    chrome.storage.local.set({ enabled: state.enabled });
-  });
-
+  // keep the mode highlight in sync when Alt+E changes it on the page
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.enabled) {
-      state.enabled = changes.enabled.newValue !== false;
-      $('enabled').checked = state.enabled;
+    if (area === 'local' && changes.mode && SS.MODES.includes(changes.mode.newValue)) {
+      state.mode = changes.mode.newValue;
+      renderModes();
     }
   });
 
-  $('effectSelect').addEventListener('change', (e) => {
+  $('chips').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
     clearTimeout(timer);
-    state.activeId = e.target.value;
+    if (b.id === 'btnNew') {
+      const n = state.effects.filter((x) => !x.builtin).length + 1;
+      const fx = { id: 'custom-' + Date.now(), name: 'My effect ' + n, builtin: false, code: TEMPLATE };
+      state.effects.push(fx);
+      state.activeId = fx.id;
+      $('editor').hidden = false;
+      $('btnEdit').textContent = 'Hide code ▴';
+    } else {
+      state.activeId = b.dataset.id;
+    }
     persistEffects();
-    render();
+    // picking an effect turns the effect on if it was off
+    if (state.mode === 'off') setMode('effect');
+    else if (state.mode === 'ambient') setMode('both');
+    renderChips();
+    renderEditor();
+  });
+
+  $('btnEdit').addEventListener('click', () => {
+    const ed = $('editor');
+    ed.hidden = !ed.hidden;
+    $('btnEdit').textContent = ed.hidden ? 'Edit code ▾' : 'Hide code ▴';
   });
 
   $('name').addEventListener('input', (e) => {
     const fx = current();
     fx.name = e.target.value.trim() || 'Untitled';
-    const opt = $('effectSelect').selectedOptions[0];
-    if (opt) opt.textContent = fx.name;
+    const label = document.querySelector('.chip.on span');
+    if (label) label.textContent = fx.name;
     persistEffects();
   });
 
@@ -143,16 +217,6 @@ vec3 customEffect(vec2 uv) {
     ta.dispatchEvent(new Event('input'));
   });
 
-  $('btnNew').addEventListener('click', () => {
-    clearTimeout(timer);
-    const n = state.effects.filter((e) => !e.builtin).length + 1;
-    const fx = { id: 'custom-' + Date.now(), name: 'My effect ' + n, builtin: false, code: TEMPLATE };
-    state.effects.push(fx);
-    state.activeId = fx.id;
-    persistEffects();
-    render();
-  });
-
   $('btnDup').addEventListener('click', () => {
     clearTimeout(timer);
     const src = current();
@@ -160,7 +224,8 @@ vec3 customEffect(vec2 uv) {
     state.effects.push(fx);
     state.activeId = fx.id;
     persistEffects();
-    render();
+    renderChips();
+    renderEditor();
   });
 
   $('btnReset').addEventListener('click', () => {
@@ -171,7 +236,8 @@ vec3 customEffect(vec2 uv) {
     fx.code = def.code;
     fx.name = def.name;
     persistEffects();
-    render();
+    renderChips();
+    renderEditor();
     setStatus('✓ Reset to original', 'ok');
   });
 
@@ -182,10 +248,10 @@ vec3 customEffect(vec2 uv) {
     state.effects = state.effects.filter((e) => e.id !== fx.id);
     state.activeId = state.effects[0].id;
     persistEffects();
-    render();
+    renderChips();
+    renderEditor();
   });
 
   await load();
-  render();
-  renderAmbient();
+  renderAll();
 })();

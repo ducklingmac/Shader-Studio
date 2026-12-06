@@ -1,19 +1,25 @@
-// Runs on YouTube. Draws the active effect on a WebGL canvas over the video.
+// Runs on www.youtube.com only. Draws the chosen effect over the video and/or an
+// ambient glow behind it. Everything happens locally: no network access, no remote code.
 (() => {
   'use strict';
   if (window.__shaderStudioLoaded) return;
   window.__shaderStudioLoaded = true;
 
   const log = (...a) => console.log('[Shader Studio]', ...a);
+  const CYCLE = ['both', 'effect', 'ambient', 'off'];
+  const MODE_NAMES = { both: 'Effect + Ambient', effect: 'Effect only', ambient: 'Ambient only', off: 'Off' };
 
   const state = {
-    enabled: true,
+    mode: 'both',
+    perf: 'balanced',
     activeId: SS.DEFAULT_EFFECTS[0].id,
     effects: null,
     ambient: { ...SS.DEFAULT_AMBIENT }
   };
+  const P = () => SS.PERF[state.perf] || SS.PERF.balanced;
+
   let ready = false;
-  let rt = null;            // current renderer
+  let rt = null;            // current renderer (one per video element)
   let appliedCode = null;
 
   // ---------- which code is active ----------
@@ -24,7 +30,7 @@
   }
 
   function applyCode() {
-    if (!rt) return;
+    if (!rt || !rt.gl) return;
     const code = currentCode();
     if (code === appliedCode && rt.prog) return;
     if (rt.setCode(code)) {
@@ -38,7 +44,7 @@
     }
   }
 
-  // ---------- audio analysis ----------
+  // ---------- audio analysis (in memory only; the sound is never recorded or sent anywhere) ----------
   function ensureAudio(video) {
     if (video.__ssAudio) return video.__ssAudio;
     if (video.__ssAudio === null) return null;
@@ -73,34 +79,40 @@
   };
   const follow = (cur, target, up, down) => cur + (target - cur) * (target > cur ? up : down);
 
-  // ---------- renderer ----------
+  // ---------- renderer (WebGL is only created once an effect is actually shown) ----------
   function createRenderer(video, player) {
-    const canvas = document.createElement('canvas');
-    canvas.style.cssText = 'position:absolute;pointer-events:none;z-index:10;';
-    player.appendChild(canvas);
+    const r = {
+      video, player, canvas: null, gl: null, prog: null, u: {},
+      drawn: false, failed: false, videoHidden: false, lastRender: 0
+    };
 
-    const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
-    if (!gl) {
-      canvas.remove();
-      log('WebGL not available');
-      return null;
-    }
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-
-    const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-
-    const r = { video, player, canvas, gl, prog: null, u: {}, drawn: false, failed: false, videoHidden: false };
+    r.initGL = () => {
+      const canvas = document.createElement('canvas');
+      canvas.style.cssText = 'position:absolute;pointer-events:none;z-index:10;';
+      player.appendChild(canvas);
+      const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
+      if (!gl) {
+        canvas.remove();
+        log('WebGL not available');
+        return false;
+      }
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      r.canvas = canvas;
+      r.gl = gl;
+      return true;
+    };
 
     r.setCode = (code) => {
+      const gl = r.gl;
       const res = SS.compile(gl, code);
       if (res.error) {
         log('Effect has an error:\n' + res.error);
@@ -125,7 +137,7 @@
 
   function destroy(r) {
     try {
-      r.canvas.remove();
+      if (r.canvas) r.canvas.remove();
       r.video.style.opacity = '';
     } catch (e) { /* ignore */ }
   }
@@ -136,9 +148,14 @@
     r.video.style.opacity = hidden ? '0' : '';
   }
 
+  function hideEffect(r) {
+    if (r.canvas && r.canvas.style.display !== 'none') r.canvas.style.display = 'none';
+    setVideoHidden(r, false);
+  }
+
   // ---------- ambient glow behind the player ----------
   // A tiny 64x36 canvas holds the current picture; CSS stretches and blurs it
-  // behind the video, so the glow follows whatever the effect is showing.
+  // behind the video, so the glow follows whatever is on screen.
   let amb = null;
   const AMB_CSS = `html[data-ss-ambient] body,
 html[data-ss-ambient] ytd-app,
@@ -177,21 +194,26 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
   }
 
   function hideAmbient() {
-    if (amb) amb.canvas.style.display = 'none';
+    if (amb && amb.canvas.style.display !== 'none') amb.canvas.style.display = 'none';
+  }
+
+  function ambientOff() {
+    hideAmbient();
+    const root = document.documentElement;
+    if (root.hasAttribute('data-ss-ambient')) root.removeAttribute('data-ss-ambient');
   }
 
   function updateAmbient(r, source, now) {
-    const cfg = state.ambient;
-    const root = document.documentElement;
-    if (!cfg.enabled || document.fullscreenElement) {
-      hideAmbient();
-      root.removeAttribute('data-ss-ambient');
+    if (document.fullscreenElement) { // the video fills the screen, no room for a glow
+      ambientOff();
       return;
     }
+    const cfg = state.ambient;
+    const root = document.documentElement;
     const a = ensureAmbient();
     const vr = r.video.getBoundingClientRect();
     if (vr.width < 2 || vr.height < 2 || vr.bottom < 0 || vr.top > innerHeight) {
-      a.canvas.style.display = 'none';
+      hideAmbient();
       return;
     }
     if (!root.hasAttribute('data-ss-ambient')) {
@@ -212,10 +234,31 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
       s.filter = look.split('|')[0];
       s.opacity = String(cfg.intensity);
     }
-    if (now - a.last > 66) { // ~15 samples per second is plenty for a glow
+    const interval = r.video.paused ? 250 : 1000 / P().ambFps; // a paused video barely changes
+    if (now - a.last > interval) {
       a.last = now;
       try { a.ctx.drawImage(source, 0, 0, 64, 36); } catch (e) { /* ignore */ }
     }
+  }
+
+  // ---------- small on-screen label when the mode changes ----------
+  let toastTimer = null;
+  function showToast(text) {
+    const player = rt && rt.player;
+    if (!player) return;
+    let t = player.querySelector('.ss-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.className = 'ss-toast';
+      t.style.cssText = 'position:absolute;top:14px;left:14px;z-index:60;padding:7px 12px;' +
+        'background:rgba(0,0,0,.72);color:#fff;border-radius:8px;font:500 13px system-ui,sans-serif;' +
+        'pointer-events:none;transition:opacity .3s;opacity:0;';
+      player.appendChild(t);
+    }
+    t.textContent = text;
+    t.style.opacity = '1';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 1400);
   }
 
   // ---------- main loop ----------
@@ -227,19 +270,43 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
     const r = rt;
     if (!r) return;
 
-    if (!state.enabled || r.failed || !r.prog) {
-      r.canvas.style.display = 'none';
-      setVideoHidden(r, false);
-      // effect is off: the glow follows the original video
-      if (r.video.readyState >= 2) updateAmbient(r, r.video, performance.now());
-      else hideAmbient();
+    const effectOn = state.mode === 'effect' || state.mode === 'both';
+    const ambientOn = state.mode === 'ambient' || state.mode === 'both';
+    const now = performance.now();
+
+    if (!ambientOn) ambientOff();
+    if (document.hidden) return; // tab in the background: do no work
+
+    const video = r.video;
+
+    // no effect: plain video, plus the glow if wanted
+    if (!effectOn || r.failed) {
+      hideEffect(r);
+      if (ambientOn) {
+        if (video.readyState >= 2) updateAmbient(r, video, now);
+        else hideAmbient();
+      }
       return;
     }
-    r.canvas.style.display = '';
-    const { video, player, canvas, gl, u } = r;
-    if (video.readyState < 2) return;
 
-    const now = performance.now();
+    // effect on
+    if (video.readyState < 2) return;
+    const vr = video.getBoundingClientRect();
+    if (vr.width < 2 || vr.height < 2 || vr.bottom < 0 || vr.top > innerHeight) return; // off screen: no work
+
+    if (!r.gl) {
+      if (!r.initGL()) {
+        r.failed = true;
+        return;
+      }
+      applyCode();
+    }
+    if (!r.prog) return;
+
+    // frame-rate cap (a paused video only needs a slow refresh)
+    const gap = 1000 / (video.paused ? 15 : P().fps) - 3;
+    if (now - r.lastRender < gap) return;
+    r.lastRender = now;
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
 
@@ -260,16 +327,18 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
     A.beat *= 0.88;
     A.spin += dt * (0.2 + A.bass * 1.4);
 
-    // fit the canvas exactly over the video
+    // fit the canvas exactly over the video, at the chosen render resolution
+    const { player, canvas, gl, u } = r;
     const pr = player.getBoundingClientRect();
-    const vr = video.getBoundingClientRect();
-    if (vr.width < 2 || vr.height < 2) return;
+    canvas.style.display = '';
     canvas.style.left = vr.left - pr.left + 'px';
     canvas.style.top = vr.top - pr.top + 'px';
     canvas.style.width = vr.width + 'px';
     canvas.style.height = vr.height + 'px';
-    const w = Math.round(vr.width * devicePixelRatio);
-    const h = Math.round(vr.height * devicePixelRatio);
+    const k = P().scale * devicePixelRatio;
+    const cap = Math.min(1, 1920 / (vr.width * k));
+    const w = Math.max(2, Math.round(vr.width * k * cap));
+    const h = Math.max(2, Math.round(vr.height * k * cap));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
@@ -292,7 +361,7 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
     gl.uniform1f(u.uTreble, A.treble);
     gl.uniform1f(u.uBeat, A.beat);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    updateAmbient(r, canvas, now); // must run right after drawing, while the frame is still readable
+    if (ambientOn) updateAmbient(r, canvas, now); // right after drawing, while the frame is still readable
 
     if (!r.drawn) {
       r.drawn = true;
@@ -307,16 +376,18 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
     const player = document.querySelector('#movie_player');
     const video = player && player.querySelector('video.html5-main-video');
     if (!player || !video) return;
-    if (rt && rt.video === video && rt.canvas.isConnected) return;
+    if (rt && rt.video === video && rt.player === player && player.isConnected) return;
     if (rt) destroy(rt);
     rt = createRenderer(video, player);
     appliedCode = null;
-    if (rt) applyCode();
   }
 
-  // ---------- settings ----------
-  chrome.storage.local.get(['enabled', 'activeId', 'effects', 'ambient']).then((s) => {
-    if (typeof s.enabled === 'boolean') state.enabled = s.enabled;
+  // ---------- settings (chrome.storage.local: stays on this device, never synced) ----------
+  const KEYS = ['mode', 'perf', 'activeId', 'effects', 'ambient', 'enabled'];
+
+  chrome.storage.local.get(KEYS).then((s) => {
+    state.mode = SS.resolveMode(s);
+    if (SS.PERF[s.perf]) state.perf = s.perf;
     if (s.ambient) state.ambient = { ...SS.DEFAULT_AMBIENT, ...s.ambient };
     if (s.activeId) state.activeId = s.activeId;
     if (Array.isArray(s.effects)) state.effects = s.effects;
@@ -326,18 +397,23 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    if (changes.enabled) state.enabled = changes.enabled.newValue !== false;
+    if (changes.mode && SS.MODES.includes(changes.mode.newValue) && changes.mode.newValue !== state.mode) {
+      state.mode = changes.mode.newValue;
+      showToast(MODE_NAMES[state.mode]);
+    }
+    if (changes.perf && SS.PERF[changes.perf.newValue]) state.perf = changes.perf.newValue;
     if (changes.ambient) state.ambient = { ...SS.DEFAULT_AMBIENT, ...(changes.ambient.newValue || {}) };
     if (changes.activeId && changes.activeId.newValue) state.activeId = changes.activeId.newValue;
     if (changes.effects && Array.isArray(changes.effects.newValue)) state.effects = changes.effects.newValue;
     applyCode();
   });
 
-  // Alt+E toggles the effect
+  // Alt+E cycles: Effect + Ambient -> Effect only -> Ambient only -> Off
   window.addEventListener('keydown', (e) => {
     if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyE') {
       e.preventDefault();
-      chrome.storage.local.set({ enabled: !state.enabled });
+      const next = CYCLE[(CYCLE.indexOf(state.mode) + 1) % CYCLE.length];
+      chrome.storage.local.set({ mode: next });
     }
   }, true);
 

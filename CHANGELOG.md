@@ -1,0 +1,62 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.2.0] - 2026-12-06
+
+Modes, performance control, a redesigned popup, and a privacy pass.
+
+### Added
+- **Four modes** that replace the two separate switches: **Off**, **Ambient only**, **Effect only**, **Effect + Ambient**.
+- **Alt+E now cycles the modes** (Effect + Ambient, Effect only, Ambient only, Off) and shows a small label in the player.
+- **Performance presets**: *Light* (50% resolution, 30 fps), *Balanced* (75%, 60 fps, default) and *High* (100%, 60 fps), each with its own glow update rate.
+- **Privacy card** in the popup that explains what the extension does and does not do.
+- Strict content security policy for the extension pages (`script-src 'self'; object-src 'self'`).
+- Picking an effect while the mode is Off or Ambient switches the effect on automatically.
+
+### Changed
+- **Redesigned popup**: mode tiles with icons, effects as colour chips, a collapsible code editor, separate cards for Ambient and Performance. Cards that do not apply to the current mode are dimmed.
+- Renders at the resolution of the chosen preset and never above 1920 pixels wide.
+- Settings from v1.0.0 and v1.1.0 are migrated automatically: the old *effect* and *ambient* switches become the matching mode.
+
+### Performance
+- No drawing happens while the tab is in the background or the video is off screen.
+- A paused video refreshes slowly (about 15 fps for the effect, 4 per second for the glow).
+- WebGL is only created the first time an effect is shown, so **Ambient only** never starts WebGL or the audio analyser.
+
+### Security and privacy
+- Verified there are no network calls, remote scripts, `eval`, `innerHTML` or access to cookies, history or tabs.
+- The extension still asks for a single permission, `storage`, and only runs on `https://www.youtube.com/*`.
+
+## [1.1.0] - 2026-12-06
+
+Ambient light.
+
+### Added
+- **Built-in ambient light**: a soft glow behind the player that follows whatever is on screen (the effect, or the original video when the effect is off).
+- Popup controls for the glow: on/off, **Intensity**, **Size** and **Saturation**.
+- The glow turns itself off in fullscreen and keeps YouTube's own light or dark page colour.
+
+### Changed
+- The extension description now mentions ambient light.
+
+## [1.0.0] - 2026-12-06
+
+First release: the effect "container".
+
+### Added
+- **Chrome / Brave extension** (Manifest V3) that runs GLSL fragment shaders over YouTube videos with WebGL.
+- **Five built-in effects**: Kaleidoscope, Concert LED Wall, Water Ripple, Glitch / VHS, Neon Edges.
+- **Write your own effects** in the form `vec3 customEffect(vec2 uv)`, using `pick(uv)` to read the video.
+- **Music-reactive uniforms**: `uBass`, `uMid`, `uTreble`, `uBeat` and `uSpin`, taken from an in-memory audio analyser.
+- **Popup editor** with live apply, effect list, **New / Duplicate / Reset / Delete**, and compile errors shown with your own line numbers.
+- Alt+E toggle and an on/off switch.
+- Settings are stored locally with `chrome.storage.local`.
+
+### Background
+The project began as a single userscript with one kaleidoscope shader. It grew into an extension so that effects can be edited, saved and switched without touching code files.
+
+[1.2.0]: https://github.com/ducklingmac/shader-studio/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/ducklingmac/shader-studio/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/ducklingmac/shader-studio/releases/tag/v1.0.0

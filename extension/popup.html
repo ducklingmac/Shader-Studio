@@ -6,58 +6,100 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header>
-    <div class="title">Shader Studio</div>
-    <label class="switch" title="Effect on / off (Alt+E on YouTube)">
-      <input type="checkbox" id="enabled">
-      <span class="slider"></span>
-    </label>
+  <header class="top">
+    <span class="mark"></span>
+    <div>
+      <div class="name">Shader Studio</div>
+      <div class="tag">Effects &amp; ambient light for YouTube</div>
+    </div>
   </header>
 
-  <section class="ambient">
-    <div class="ambient-head">
-      <span>Ambient light</span>
-      <label class="switch" title="Soft glow behind the video">
-        <input type="checkbox" id="ambEnabled">
-        <span class="slider"></span>
-      </label>
-    </div>
-    <div class="ambient-controls" id="ambControls">
-      <label class="rng"><span>Intensity</span><input type="range" id="ambIntensity" min="0" max="1" step="0.05"></label>
-      <label class="rng"><span>Size</span><input type="range" id="ambSize" min="0" max="1" step="0.05"></label>
-      <label class="rng"><span>Saturation</span><input type="range" id="ambSat" min="0.5" max="2.5" step="0.1"></label>
+  <section class="card">
+    <div class="label">Mode</div>
+    <div class="modes" id="modes">
+      <button data-mode="off" title="Plain YouTube">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+        <span>Off</span>
+      </button>
+      <button data-mode="ambient" title="Only the soft glow behind the video">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
+        <span>Ambient</span>
+      </button>
+      <button data-mode="effect" title="Only the video effect">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 4v8l-7 4-7-4V7z"/><path d="M12 3v16M5 7l14 8M19 7L5 15"/></svg>
+        <span>Effect</span>
+      </button>
+      <button data-mode="both" title="Effect with ambient glow">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 6l4.5 2.6v5.2L12 16.4l-4.5-2.6V8.6z"/><circle cx="12" cy="11.5" r="9"/></svg>
+        <span>Both</span>
+      </button>
     </div>
   </section>
 
-  <div class="row">
-    <select id="effectSelect"></select>
-  </div>
+  <section class="card" id="effectCard">
+    <div class="label">Effect</div>
+    <div class="chips" id="chips"></div>
+    <button class="link" id="btnEdit">Edit code ▾</button>
 
-  <div class="row buttons">
-    <button id="btnNew">+ New</button>
-    <button id="btnDup">Duplicate</button>
-    <button id="btnReset">Reset</button>
-    <button id="btnDelete" class="danger">Delete</button>
-  </div>
-
-  <input id="name" type="text" placeholder="Effect name" spellcheck="false">
-  <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-  <div id="status"></div>
-
-  <details>
-    <summary>What can my code use?</summary>
-    <div class="help">
-      Write <code>vec3 customEffect(vec2 uv)</code> and return a colour. Helper functions are fine above it.
-      <ul>
-        <li><code>pick(uv)</code> video colour at <code>uv</code> (0..1, edges mirror)</li>
-        <li><code>uTime</code> seconds, <code>uResolution</code> canvas size, <code>PI</code></li>
-        <li><code>uBass</code> <code>uMid</code> <code>uTreble</code> music loudness 0..1</li>
-        <li><code>uBeat</code> jumps to 1 on a kick, then fades to 0</li>
-        <li><code>uSpin</code> rotation angle that speeds up with bass</li>
-      </ul>
-      Changes apply live to the open YouTube tab. Only code that compiles is saved.
+    <div id="editor" hidden>
+      <input id="name" type="text" placeholder="Effect name" spellcheck="false">
+      <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <div id="status"></div>
+      <div class="buttons">
+        <button id="btnDup">Duplicate</button>
+        <button id="btnReset">Reset</button>
+        <button id="btnDelete" class="danger">Delete</button>
+      </div>
+      <details>
+        <summary>What can my code use?</summary>
+        <div class="help">
+          Write <code>vec3 customEffect(vec2 uv)</code> and return a colour. Helper functions are fine above it.
+          <ul>
+            <li><code>pick(uv)</code> video colour at <code>uv</code> (0..1, edges mirror)</li>
+            <li><code>uTime</code> seconds, <code>uResolution</code> canvas size, <code>PI</code></li>
+            <li><code>uBass</code> <code>uMid</code> <code>uTreble</code> music loudness 0..1</li>
+            <li><code>uBeat</code> jumps to 1 on a kick, then fades to 0</li>
+            <li><code>uSpin</code> rotation angle that speeds up with bass</li>
+          </ul>
+          Changes apply live. Only code that compiles is saved.
+        </div>
+      </details>
     </div>
+  </section>
+
+  <section class="card" id="ambientCard">
+    <div class="label">Ambient light</div>
+    <label class="rng"><span>Intensity</span><input type="range" id="ambIntensity" min="0" max="1" step="0.05"></label>
+    <label class="rng"><span>Size</span><input type="range" id="ambSize" min="0" max="1" step="0.05"></label>
+    <label class="rng"><span>Saturation</span><input type="range" id="ambSat" min="0.5" max="2.5" step="0.1"></label>
+  </section>
+
+  <section class="card" id="perfCard">
+    <div class="label">Performance</div>
+    <div class="seg" id="perf">
+      <button data-perf="light">Light</button>
+      <button data-perf="balanced">Balanced</button>
+      <button data-perf="high">High</button>
+    </div>
+    <div class="hint" id="perfHint"></div>
+  </section>
+
+  <details class="privacy">
+    <summary>
+      <svg class="ico small" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      Private &amp; secure: runs only on youtube.com, nothing leaves your device
+    </summary>
+    <ul>
+      <li>Runs only on <b>www.youtube.com</b>. No other site is touched.</li>
+      <li>The only permission it asks for is <b>storage</b>, for your settings. They are kept on this device and are not synced to any account.</li>
+      <li>It makes <b>no network requests</b>, has no analytics, and loads no remote code.</li>
+      <li>The video's sound is analysed in memory for the beat. It is never recorded or sent anywhere.</li>
+      <li>Effect code runs as GLSL on your graphics card. It cannot read pages, cookies or the network.</li>
+      <li>A very heavy custom effect can slow your GPU. Switch to <b>Light</b> or <b>Off</b> to ease it.</li>
+    </ul>
   </details>
+
+  <div class="foot">Alt+E on YouTube cycles the modes</div>
 
   <script src="shared.js"></script>
   <script src="defaults.js"></script>

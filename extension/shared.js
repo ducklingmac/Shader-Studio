@@ -82,8 +82,26 @@ void main() { gl_FragColor = vec4(clamp(customEffect(vUv), 0.0, 1.0), 1.0); }`;
     return { program };
   }
 
-  // Ambient glow behind the player: the only settings users get.
-  const DEFAULT_AMBIENT = { enabled: true, intensity: 0.8, size: 0.5, saturation: 1.4 };
+  // Ambient glow behind the player: the only glow settings users get.
+  const DEFAULT_AMBIENT = { intensity: 0.8, size: 0.5, saturation: 1.4 };
 
-  return { compile, UNIFORMS, DEFAULT_EFFECTS: [], DEFAULT_AMBIENT };
+  // What is running: nothing, only the glow, only the effect, or both.
+  const MODES = ['off', 'ambient', 'effect', 'both'];
+  function resolveMode(s) {
+    s = s || {};
+    if (MODES.includes(s.mode)) return s.mode;
+    // older versions had two separate switches
+    const fx = s.enabled !== false;
+    const amb = !(s.ambient && s.ambient.enabled === false);
+    return fx && amb ? 'both' : fx ? 'effect' : amb ? 'ambient' : 'off';
+  }
+
+  // Performance presets: render resolution, effect frame rate, glow sampling rate.
+  const PERF = {
+    light: { scale: 0.5, fps: 30, ambFps: 8 },
+    balanced: { scale: 0.75, fps: 60, ambFps: 12 },
+    high: { scale: 1, fps: 60, ambFps: 20 }
+  };
+
+  return { compile, UNIFORMS, DEFAULT_EFFECTS: [], DEFAULT_AMBIENT, MODES, resolveMode, PERF };
 })();
