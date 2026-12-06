@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Shader Studio</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="title">Shader Studio</div>
+    <label class="switch" title="Effect on / off (Alt+E on YouTube)">
+      <input type="checkbox" id="enabled">
+      <span class="slider"></span>
+    </label>
+  </header>
+
+  <div class="row">
+    <select id="effectSelect"></select>
+  </div>
+
+  <div class="row buttons">
+    <button id="btnNew">+ New</button>
+    <button id="btnDup">Duplicate</button>
+    <button id="btnReset">Reset</button>
+    <button id="btnDelete" class="danger">Delete</button>
+  </div>
+
+  <input id="name" type="text" placeholder="Effect name" spellcheck="false">
+  <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+  <div id="status"></div>
+
+  <details>
+    <summary>What can my code use?</summary>
+    <div class="help">
+      Write <code>vec3 customEffect(vec2 uv)</code> and return a colour. Helper functions are fine above it.
+      <ul>
+        <li><code>pick(uv)</code> video colour at <code>uv</code> (0..1, edges mirror)</li>
+        <li><code>uTime</code> seconds, <code>uResolution</code> canvas size, <code>PI</code></li>
+        <li><code>uBass</code> <code>uMid</code> <code>uTreble</code> music loudness 0..1</li>
+        <li><code>uBeat</code> jumps to 1 on a kick, then fades to 0</li>
+        <li><code>uSpin</code> rotation angle that speeds up with bass</li>
+      </ul>
+      Changes apply live to the open YouTube tab. Only code that compiles is saved.
+    </div>
+  </details>
+
+  <script src="shared.js"></script>
+  <script src="defaults.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
