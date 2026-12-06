@@ -57,6 +57,6 @@ First release: the effect "container".
 ### Background
 The project began as a single userscript with one kaleidoscope shader. It grew into an extension so that effects can be edited, saved and switched without touching code files.
 
-[1.2.0]: https://github.com/ducklingmac/shader-studio/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/ducklingmac/shader-studio/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/ducklingmac/shader-studio/releases/tag/v1.0.0
+[1.2.0]: https://github.com/ducklingmac/Shader-Studio/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/ducklingmac/Shader-Studio/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/ducklingmac/Shader-Studio/releases/tag/v1.0.0

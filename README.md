@@ -4,7 +4,7 @@
 
 <br>
 
-[![Version](https://img.shields.io/github/v/release/ducklingmac/shader-studio?style=for-the-badge&color=7c5cff&label=version)](https://github.com/ducklingmac/shader-studio/releases)
+[![Version](https://img.shields.io/github/v/release/ducklingmac/Shader-Studio?style=for-the-badge&color=7c5cff&label=version)](https://github.com/ducklingmac/Shader-Studio/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-19c8ff?style=for-the-badge)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/manifest-v3-ff5fa2?style=for-the-badge)](extension/manifest.json)
 [![Privacy](https://img.shields.io/badge/network%20requests-0-6fdc8c?style=for-the-badge)](#-privacy--security)
@@ -50,8 +50,8 @@ Choose a mode, pick an effect chip, open **Edit code** to change it, and adjust 
 > [!NOTE]
 > Shader Studio is not on the Chrome Web Store yet, so you install it as an *unpacked extension*. It takes about a minute and works in **Brave, Google Chrome, Microsoft Edge** and other Chromium browsers.
 
-1. **Download** the latest `shader-studio-vX.Y.Z.zip` from the [Releases page](https://github.com/ducklingmac/shader-studio/releases) and unzip it.
-   Or clone the repository: `git clone https://github.com/ducklingmac/shader-studio.git`
+1. **Download** the latest `shader-studio-vX.Y.Z.zip` from the [Releases page](https://github.com/ducklingmac/Shader-Studio/releases) and unzip it.
+   Or clone the repository: `git clone https://github.com/ducklingmac/Shader-Studio.git`
 2. Open your browser's extensions page:
    - Brave: `brave://extensions`
    - Chrome: `chrome://extensions`
@@ -291,7 +291,7 @@ That is on purpose. In fullscreen the video fills the whole screen, so there is 
 
 - Only `www.youtube.com` watch pages are supported (not YouTube Music, Shorts layouts or embedded players on other sites).
 - DRM-protected videos cannot be processed (see above).
-- YouTube changes its page structure from time to time. If the glow or the effect stops showing after a YouTube update, please [open an issue](https://github.com/ducklingmac/shader-studio/issues).
+- YouTube changes its page structure from time to time. If the glow or the effect stops showing after a YouTube update, please [open an issue](https://github.com/ducklingmac/Shader-Studio/issues).
 - Tested on Chromium-based browsers (Brave on Linux). Firefox is not supported.
 
 ## 🗂️ Project layout
