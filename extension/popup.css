@@ -9,6 +9,13 @@ body {
 }
 header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .title { font-size: 15px; font-weight: 600; }
+.ambient { background: #1b1d23; border: 1px solid #2b2e39; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+.ambient-head { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+.ambient-controls { margin-top: 6px; }
+.ambient-controls.off { opacity: 0.4; pointer-events: none; }
+.rng { display: flex; align-items: center; gap: 10px; margin: 4px 0; color: #b5b8c4; }
+.rng span { width: 78px; }
+.rng input[type="range"] { flex: 1; accent-color: #4f7cff; }
 .row { margin-bottom: 8px; }
 select, input[type="text"], textarea, button {
   font: inherit;

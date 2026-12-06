@@ -10,7 +10,7 @@ vec3 customEffect(vec2 uv) {
 }
 `;
 
-  const state = { enabled: true, activeId: null, effects: [] };
+  const state = { enabled: true, activeId: null, effects: [], ambient: { ...SS.DEFAULT_AMBIENT } };
   const current = () => state.effects.find((e) => e.id === state.activeId);
   const persistEffects = () => chrome.storage.local.set({ activeId: state.activeId, effects: state.effects });
 
@@ -30,8 +30,9 @@ vec3 customEffect(vec2 uv) {
 
   // ---------- load ----------
   async function load() {
-    const s = await chrome.storage.local.get(['enabled', 'activeId', 'effects']);
+    const s = await chrome.storage.local.get(['enabled', 'activeId', 'effects', 'ambient']);
     state.enabled = s.enabled !== false;
+    state.ambient = { ...SS.DEFAULT_AMBIENT, ...(s.ambient || {}) };
     state.effects = Array.isArray(s.effects) && s.effects.length ? s.effects : clone(SS.DEFAULT_EFFECTS);
     // built-in effects can't be deleted, so make sure they all exist
     for (const d of SS.DEFAULT_EFFECTS) {
@@ -61,9 +62,32 @@ vec3 customEffect(vec2 uv) {
     setStatus('');
   }
 
+  function renderAmbient() {
+    const a = state.ambient;
+    $('ambEnabled').checked = a.enabled;
+    $('ambIntensity').value = a.intensity;
+    $('ambSize').value = a.size;
+    $('ambSat').value = a.saturation;
+    $('ambControls').classList.toggle('off', !a.enabled);
+  }
+
+  const saveAmbient = () => chrome.storage.local.set({ ambient: state.ambient });
+
   let timer = null;
 
   // ---------- events ----------
+  $('ambEnabled').addEventListener('change', (e) => {
+    state.ambient.enabled = e.target.checked;
+    $('ambControls').classList.toggle('off', !state.ambient.enabled);
+    saveAmbient();
+  });
+  [['ambIntensity', 'intensity'], ['ambSize', 'size'], ['ambSat', 'saturation']].forEach(([id, key]) => {
+    $(id).addEventListener('input', (e) => {
+      state.ambient[key] = parseFloat(e.target.value);
+      saveAmbient();
+    });
+  });
+
   $('enabled').addEventListener('change', (e) => {
     state.enabled = e.target.checked;
     chrome.storage.local.set({ enabled: state.enabled });
@@ -163,4 +187,5 @@ vec3 customEffect(vec2 uv) {
 
   await load();
   render();
+  renderAmbient();
 })();

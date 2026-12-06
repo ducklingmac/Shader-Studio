@@ -23,6 +23,12 @@ vec3 customEffect(vec2 uv) {
 - **Toggle switch** in the popup, or **Alt+E** on YouTube, turns the effect on and off.
 - Only code that compiles is saved; errors show under the editor with your own line numbers.
 
+## Ambient light
+
+A soft glow behind the player that follows whatever the effect is showing (or the original video when the effect is off).
+Three settings in the popup: **Intensity**, **Size**, **Saturation**, plus an on/off switch.
+Turn off any other ambient-light extension while this one is on, otherwise the two glows stack.
+
 ## Available in your code
 
 | Name | Meaning |

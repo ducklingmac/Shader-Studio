@@ -6,7 +6,12 @@
 
   const log = (...a) => console.log('[Shader Studio]', ...a);
 
-  const state = { enabled: true, activeId: SS.DEFAULT_EFFECTS[0].id, effects: null };
+  const state = {
+    enabled: true,
+    activeId: SS.DEFAULT_EFFECTS[0].id,
+    effects: null,
+    ambient: { ...SS.DEFAULT_AMBIENT }
+  };
   let ready = false;
   let rt = null;            // current renderer
   let appliedCode = null;
@@ -131,6 +136,88 @@
     r.video.style.opacity = hidden ? '0' : '';
   }
 
+  // ---------- ambient glow behind the player ----------
+  // A tiny 64x36 canvas holds the current picture; CSS stretches and blurs it
+  // behind the video, so the glow follows whatever the effect is showing.
+  let amb = null;
+  const AMB_CSS = `html[data-ss-ambient] body,
+html[data-ss-ambient] ytd-app,
+html[data-ss-ambient] ytd-page-manager,
+html[data-ss-ambient] ytd-watch-flexy,
+html[data-ss-ambient] #content { background: transparent !important; }
+html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
+
+  // The page's own background colour (dark or light theme), read before we make it transparent.
+  function pageBackground() {
+    const els = [document.querySelector('ytd-app'), document.body, document.documentElement];
+    for (const el of els) {
+      if (!el) continue;
+      const c = getComputedStyle(el).backgroundColor;
+      if (c && c !== 'transparent' && !/rgba\(\s*0,\s*0,\s*0,\s*0\s*\)/.test(c)) return c;
+    }
+    return null;
+  }
+
+  function ensureAmbient() {
+    if (amb && amb.canvas.isConnected) return amb;
+    if (!document.getElementById('shader-studio-ambient-style')) {
+      const st = document.createElement('style');
+      st.id = 'shader-studio-ambient-style';
+      st.textContent = AMB_CSS;
+      document.head.appendChild(st);
+    }
+    const canvas = document.createElement('canvas');
+    canvas.id = 'shader-studio-ambient';
+    canvas.width = 64;
+    canvas.height = 36;
+    canvas.style.cssText = 'position:fixed;pointer-events:none;z-index:-1;display:none;';
+    document.body.appendChild(canvas);
+    amb = { canvas, ctx: canvas.getContext('2d'), last: 0, look: '' };
+    return amb;
+  }
+
+  function hideAmbient() {
+    if (amb) amb.canvas.style.display = 'none';
+  }
+
+  function updateAmbient(r, source, now) {
+    const cfg = state.ambient;
+    const root = document.documentElement;
+    if (!cfg.enabled || document.fullscreenElement) {
+      hideAmbient();
+      root.removeAttribute('data-ss-ambient');
+      return;
+    }
+    const a = ensureAmbient();
+    const vr = r.video.getBoundingClientRect();
+    if (vr.width < 2 || vr.height < 2 || vr.bottom < 0 || vr.top > innerHeight) {
+      a.canvas.style.display = 'none';
+      return;
+    }
+    if (!root.hasAttribute('data-ss-ambient')) {
+      const bg = pageBackground();
+      if (bg) root.style.setProperty('--ss-bg', bg);
+      root.setAttribute('data-ss-ambient', '');
+    }
+    const spread = Math.min(vr.width, vr.height) * (0.1 + cfg.size * 0.5);
+    const s = a.canvas.style;
+    s.display = '';
+    s.left = vr.left - spread + 'px';
+    s.top = vr.top - spread + 'px';
+    s.width = vr.width + spread * 2 + 'px';
+    s.height = vr.height + spread * 2 + 'px';
+    const look = 'blur(' + Math.round(spread * 0.6) + 'px) saturate(' + cfg.saturation + ')|' + cfg.intensity;
+    if (look !== a.look) {
+      a.look = look;
+      s.filter = look.split('|')[0];
+      s.opacity = String(cfg.intensity);
+    }
+    if (now - a.last > 66) { // ~15 samples per second is plenty for a glow
+      a.last = now;
+      try { a.ctx.drawImage(source, 0, 0, 64, 36); } catch (e) { /* ignore */ }
+    }
+  }
+
   // ---------- main loop ----------
   let last = performance.now();
   const t0 = last;
@@ -143,6 +230,9 @@
     if (!state.enabled || r.failed || !r.prog) {
       r.canvas.style.display = 'none';
       setVideoHidden(r, false);
+      // effect is off: the glow follows the original video
+      if (r.video.readyState >= 2) updateAmbient(r, r.video, performance.now());
+      else hideAmbient();
       return;
     }
     r.canvas.style.display = '';
@@ -202,6 +292,7 @@
     gl.uniform1f(u.uTreble, A.treble);
     gl.uniform1f(u.uBeat, A.beat);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    updateAmbient(r, canvas, now); // must run right after drawing, while the frame is still readable
 
     if (!r.drawn) {
       r.drawn = true;
@@ -224,8 +315,9 @@
   }
 
   // ---------- settings ----------
-  chrome.storage.local.get(['enabled', 'activeId', 'effects']).then((s) => {
+  chrome.storage.local.get(['enabled', 'activeId', 'effects', 'ambient']).then((s) => {
     if (typeof s.enabled === 'boolean') state.enabled = s.enabled;
+    if (s.ambient) state.ambient = { ...SS.DEFAULT_AMBIENT, ...s.ambient };
     if (s.activeId) state.activeId = s.activeId;
     if (Array.isArray(s.effects)) state.effects = s.effects;
     ready = true;
@@ -235,6 +327,7 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     if (changes.enabled) state.enabled = changes.enabled.newValue !== false;
+    if (changes.ambient) state.ambient = { ...SS.DEFAULT_AMBIENT, ...(changes.ambient.newValue || {}) };
     if (changes.activeId && changes.activeId.newValue) state.activeId = changes.activeId.newValue;
     if (changes.effects && Array.isArray(changes.effects.newValue)) state.effects = changes.effects.newValue;
     applyCode();

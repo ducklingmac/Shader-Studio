@@ -82,5 +82,8 @@ void main() { gl_FragColor = vec4(clamp(customEffect(vUv), 0.0, 1.0), 1.0); }`;
     return { program };
   }
 
-  return { compile, UNIFORMS, DEFAULT_EFFECTS: [] };
+  // Ambient glow behind the player: the only settings users get.
+  const DEFAULT_AMBIENT = { enabled: true, intensity: 0.8, size: 0.5, saturation: 1.4 };
+
+  return { compile, UNIFORMS, DEFAULT_EFFECTS: [], DEFAULT_AMBIENT };
 })();
