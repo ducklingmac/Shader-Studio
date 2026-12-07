@@ -6,17 +6,38 @@
 
 [![Version](https://img.shields.io/github/v/release/ducklingmac/Shader-Studio?style=for-the-badge&color=7c5cff&label=version)](https://github.com/ducklingmac/Shader-Studio/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-19c8ff?style=for-the-badge)](LICENSE)
+[![Browser extension](https://img.shields.io/badge/browser%20extension-Chrome%20%C2%B7%20Brave%20%C2%B7%20Edge-4f7cff?style=for-the-badge)](#-install)
 [![Manifest V3](https://img.shields.io/badge/manifest-v3-ff5fa2?style=for-the-badge)](extension/manifest.json)
 [![Privacy](https://img.shields.io/badge/network%20requests-0-6fdc8c?style=for-the-badge)](#-privacy--security)
 
-**Turn any YouTube video into a kaleidoscope, a concert LED wall, a glitchy VHS tape or a neon sketch.**<br>
+**Shader Studio is a browser extension that turns any YouTube video into a kaleidoscope, a concert LED wall, a glitchy VHS tape or a neon sketch.**<br>
 Pick an effect, add a soft ambient glow, or write your own shader in a few lines of GLSL.
 
-[Install](#-install) · [Features](#-features) · [Write your own effect](#-write-your-own-effect) · [Privacy](#-privacy--security) · [Troubleshooting](#-troubleshooting) · [Changelog](CHANGELOG.md)
+[What is it?](#-what-is-shader-studio) · [Install](#-install) · [Features](#-features) · [Write your own effect](#-write-your-own-effect) · [Privacy](#-privacy--security) · [Troubleshooting](#-troubleshooting) · [Changelog](CHANGELOG.md)
 
 </div>
 
 ---
+
+## 🧩 What is Shader Studio?
+
+Shader Studio is a **browser extension**: a small add-on that you install in your web browser, like an ad blocker or a dark-mode add-on. It is **not** a website, a phone app or a separate program.
+
+Once it is installed:
+
+- A **Shader Studio icon** appears in your browser's toolbar. Clicking it opens a small control panel (the *popup*).
+- When you watch a video on **youtube.com**, the extension draws the chosen effect over the video, and an ambient glow behind it if you want one.
+- On every other website it does nothing at all.
+
+It needs a **desktop browser**. Phones and tablets are not supported.
+
+| Browser | Status |
+| --- | --- |
+| **Brave** | ✅ Supported (this is where it is developed and tested, on Linux) |
+| **Google Chrome**, **Microsoft Edge** | ✅ Supported (same engine as Brave; install steps below) |
+| **Opera, Vivaldi** and other Chromium browsers | 🟡 Should work, not tested |
+| **Firefox** and other Firefox-based browsers | ⏳ Not yet. Support is planned. |
+| **Safari**, phone and tablet browsers | ❌ Not supported |
 
 ## ✨ Features
 
@@ -48,7 +69,7 @@ Choose a mode, pick an effect chip, open **Edit code** to change it, and adjust 
 ## 🚀 Install
 
 > [!NOTE]
-> Shader Studio is not on the Chrome Web Store yet, so you install it as an *unpacked extension*. It takes about a minute and works in **Brave, Google Chrome, Microsoft Edge** and other Chromium browsers.
+> Shader Studio is a browser extension for **desktop Brave, Google Chrome and Microsoft Edge** (and other Chromium browsers). It is not on the Chrome Web Store yet, so you install it as an *unpacked extension*. This takes about a minute. Firefox is not supported yet.
 
 1. **Download** the latest `shader-studio-vX.Y.Z.zip` from the [Releases page](https://github.com/ducklingmac/Shader-Studio/releases) and unzip it.
    Or clone the repository: `git clone https://github.com/ducklingmac/Shader-Studio.git`
@@ -59,6 +80,13 @@ Choose a mode, pick an effect chip, open **Edit code** to change it, and adjust 
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder that contains `manifest.json` (the `extension` folder if you cloned the repository).
 5. Open any YouTube video and click the **Shader Studio** icon in the toolbar. Pin it with the puzzle-piece menu if you want it always visible.
+
+<details>
+<summary><b>Uninstalling</b></summary>
+
+Open the extensions page, find **Shader Studio for YouTube**, and click **Remove**. Your saved effects and settings are deleted with it. To keep an effect, copy its code from the editor first.
+
+</details>
 
 <details>
 <summary><b>Updating to a new version</b></summary>
@@ -183,7 +211,7 @@ vec3 customEffect(vec2 uv) {
 - **Start from a built-in effect.** Click **Duplicate**, then change numbers and watch what moves.
 - **Aspect ratio:** `uv` is stretched to the video's shape. For round shapes, multiply `p.x` by `uResolution.x / uResolution.y`. The Kaleidoscope effect shows how.
 - **Keep it light.** Fewer `pick()` calls per pixel means a smoother video. Neon Edges uses eight, which is already plenty.
-- **Broke something?** Select a built-in effect and press **Reset** to get the original code back.
+- **Broke something?** Select a built-in effect and press **Reset** to get the original code back. **Reset** and **Delete** ask you to click a second time to confirm, so nothing is lost by accident.
 
 ---
 
@@ -292,7 +320,7 @@ That is on purpose. In fullscreen the video fills the whole screen, so there is 
 - Only `www.youtube.com` watch pages are supported (not YouTube Music, Shorts layouts or embedded players on other sites).
 - DRM-protected videos cannot be processed (see above).
 - YouTube changes its page structure from time to time. If the glow or the effect stops showing after a YouTube update, please [open an issue](https://github.com/ducklingmac/Shader-Studio/issues).
-- Tested on Chromium-based browsers (Brave on Linux). Firefox is not supported.
+- It is a **desktop browser extension**. It was tested on Brave on Linux. Chrome and Edge use the same engine and should behave the same. **Firefox is not supported yet** (planned), and neither are Safari or phone browsers.
 
 ## 🗂️ Project layout
 

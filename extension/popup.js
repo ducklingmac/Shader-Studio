@@ -31,6 +31,38 @@ vec3 customEffect(vec2 uv) {
     el.className = kind || '';
   }
 
+  // Two-step confirmation on the button itself: the first click arms it, a second
+  // click within a few seconds does the action. Browser dialogs (confirm) are not
+  // used because they are unreliable inside extension popups.
+  const armed = new Map(); // button -> { label, timer }
+  function disarm(btn) {
+    const a = armed.get(btn);
+    if (!a) return;
+    clearTimeout(a.timer);
+    btn.textContent = a.label;
+    btn.classList.remove('armed');
+    armed.delete(btn);
+  }
+  function disarmAll() {
+    [...armed.keys()].forEach(disarm);
+  }
+  function confirmClick(btn, armedLabel, hint, action) {
+    if (armed.has(btn)) {
+      disarm(btn);
+      setStatus('');
+      action();
+      return;
+    }
+    disarmAll();
+    armed.set(btn, {
+      label: btn.textContent,
+      timer: setTimeout(() => { disarm(btn); setStatus(''); }, 3500)
+    });
+    btn.textContent = armedLabel;
+    btn.classList.add('armed');
+    setStatus(hint, 'warn');
+  }
+
   function validate(code) {
     if (!testGl) return 'WebGL is not available in this popup.';
     const res = SS.compile(testGl, code);
@@ -90,6 +122,7 @@ vec3 customEffect(vec2 uv) {
   }
 
   function renderEditor() {
+    disarmAll();
     const fx = current();
     $('name').value = fx.name;
     $('code').value = fx.code;
@@ -231,25 +264,32 @@ vec3 customEffect(vec2 uv) {
   $('btnReset').addEventListener('click', () => {
     const fx = current();
     const def = SS.DEFAULT_EFFECTS.find((d) => d.id === fx.id);
-    if (!def || !confirm('Reset "' + fx.name + '" to its original code?')) return;
-    clearTimeout(timer);
-    fx.code = def.code;
-    fx.name = def.name;
-    persistEffects();
-    renderChips();
-    renderEditor();
-    setStatus('✓ Reset to original', 'ok');
+    if (!def) return;
+    confirmClick($('btnReset'), 'Confirm reset',
+      'Click again within 3 seconds to restore "' + def.name + '" to its original code.', () => {
+        clearTimeout(timer);
+        fx.code = def.code;
+        fx.name = def.name;
+        persistEffects();
+        renderChips();
+        renderEditor();
+        setStatus('✓ Reset to original', 'ok');
+      });
   });
 
   $('btnDelete').addEventListener('click', () => {
     const fx = current();
-    if (fx.builtin || !confirm('Delete "' + fx.name + '"?')) return;
-    clearTimeout(timer);
-    state.effects = state.effects.filter((e) => e.id !== fx.id);
-    state.activeId = state.effects[0].id;
-    persistEffects();
-    renderChips();
-    renderEditor();
+    if (fx.builtin) return;
+    confirmClick($('btnDelete'), 'Confirm delete',
+      'Click again within 3 seconds to delete "' + fx.name + '".', () => {
+        clearTimeout(timer);
+        state.effects = state.effects.filter((e) => e.id !== fx.id);
+        state.activeId = state.effects[0].id;
+        persistEffects();
+        renderChips();
+        renderEditor();
+        setStatus('✓ Deleted', 'ok');
+      });
   });
 
   await load();

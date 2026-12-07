@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-07
+
+Bug fix and clearer documentation.
+
+### Fixed
+- **The Delete button did nothing** for custom effects. It asked for confirmation with the browser's `confirm()` dialog, which browsers can block or dismiss inside an extension popup, so the click was treated as "no". The **Reset** button had the same problem.
+- Delete and Reset now confirm on the button itself: the first click turns it into **Confirm delete** / **Confirm reset**, a second click within a few seconds does the action, and it cancels by itself if you do nothing or pick another effect.
+
+### Changed
+- **README:** it now says up front that Shader Studio is a browser extension, explains what that means, lists which browsers are supported (Brave, Chrome and Edge now, Firefox planned) and adds uninstall steps.
+- Banner now reads "A browser extension".
+
 ## [1.2.0] - 2026-12-06
 
 Modes, performance control, a redesigned popup, and a privacy pass.
@@ -57,6 +69,7 @@ First release: the effect "container".
 ### Background
 The project began as a single userscript with one kaleidoscope shader. It grew into an extension so that effects can be edited, saved and switched without touching code files.
 
+[1.2.1]: https://github.com/ducklingmac/Shader-Studio/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/ducklingmac/Shader-Studio/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/ducklingmac/Shader-Studio/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/ducklingmac/Shader-Studio/releases/tag/v1.0.0

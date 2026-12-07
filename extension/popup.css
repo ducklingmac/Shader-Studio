@@ -88,6 +88,9 @@ textarea {
 #status { min-height: 18px; margin: 6px 0; font-size: 12px; white-space: pre-wrap; }
 #status.ok { color: #6fdc8c; }
 #status.err { color: #ff7a85; font-family: ui-monospace, monospace; }
+#status.warn { color: #ffcf6e; }
+button.armed, button.armed:hover:not(:disabled) { background: #5a4a1e; border-color: #ffcf6e; color: #fff; }
+button.danger.armed, button.danger.armed:hover:not(:disabled) { background: #7a2735; border-color: #ff7a85; }
 .buttons { display: flex; gap: 6px; }
 .buttons button { flex: 1; }
 details { color: var(--muted); }

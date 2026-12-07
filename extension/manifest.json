@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Shader Studio for YouTube",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "GLSL video effects and ambient light for YouTube. Runs only on youtube.com, entirely on your device.",
   "permissions": ["storage"],
   "content_security_policy": {
