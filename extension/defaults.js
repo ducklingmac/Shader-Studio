@@ -1,4 +1,4 @@
-// The 5 built-in effects. Each one is just: vec3 customEffect(vec2 uv) { ... }
+// The 3 built-in effects. Each one is just: vec3 customEffect(vec2 uv) { ... }
 // Users can edit these in the popup (and reset them), or add their own.
 SS.DEFAULT_EFFECTS = [
   {
@@ -99,65 +99,6 @@ vec3 customEffect(vec2 uv) {
     vec3 col = pick(uv + offset);
     col += wave * 0.04 * (0.5 + uBass);
     return col;
-}
-`
-  },
-  {
-    id: 'glitch',
-    name: 'Glitch / VHS',
-    builtin: true,
-    code: `// Horizontal bands jump sideways, colours split, scanlines on top.
-// Beats make the glitch much heavier.
-float hash(float n) {
-    return fract(sin(n * 91.345) * 47453.5453);
-}
-
-vec3 customEffect(vec2 uv) {
-    float t = floor(uTime * 12.0);
-    float band = floor(uv.y * 24.0);
-    float rnd = hash(band + t);
-    float hit = step(0.9 - uBeat * 0.5, rnd);
-    float shift = (hash(band * 3.1 + t) - 0.5) * 0.12 * (hit + uBeat);
-    float split = 0.004 + uBeat * 0.015 + hit * 0.01;
-
-    vec3 col;
-    col.r = pick(uv + vec2(shift + split, 0.0)).r;
-    col.g = pick(uv + vec2(shift, 0.0)).g;
-    col.b = pick(uv + vec2(shift - split, 0.0)).b;
-
-    // scanlines
-    col *= 0.92 + 0.08 * sin(uv.y * uResolution.y * 1.5);
-    return col;
-}
-`
-  },
-  {
-    id: 'neon',
-    name: 'Neon Edges',
-    builtin: true,
-    code: `// Edge detection (Sobel): the video turns into glowing, colour-shifting outlines.
-float luma(vec3 c) {
-    return dot(c, vec3(0.299, 0.587, 0.114));
-}
-
-vec3 customEffect(vec2 uv) {
-    vec2 px = 1.5 / uResolution;
-    float tl = luma(pick(uv + px * vec2(-1.0,  1.0)));
-    float t  = luma(pick(uv + px * vec2( 0.0,  1.0)));
-    float tr = luma(pick(uv + px * vec2( 1.0,  1.0)));
-    float l  = luma(pick(uv + px * vec2(-1.0,  0.0)));
-    float r  = luma(pick(uv + px * vec2( 1.0,  0.0)));
-    float bl = luma(pick(uv + px * vec2(-1.0, -1.0)));
-    float b  = luma(pick(uv + px * vec2( 0.0, -1.0)));
-    float br = luma(pick(uv + px * vec2( 1.0, -1.0)));
-
-    float gx = (tr + 2.0 * r + br) - (tl + 2.0 * l + bl);
-    float gy = (tl + 2.0 * t + tr) - (bl + 2.0 * b + br);
-    float edge = clamp(length(vec2(gx, gy)) * 2.0, 0.0, 1.0);
-
-    vec3 neon = 0.5 + 0.5 * cos(6.28318 * (uTime * 0.1 + uv.x * 0.5 + vec3(0.0, 0.33, 0.67)));
-    vec3 base = pick(uv) * 0.15;
-    return base + neon * edge * (1.2 + uBass * 1.5);
 }
 `
   }

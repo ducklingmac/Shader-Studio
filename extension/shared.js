@@ -103,5 +103,48 @@ void main() { gl_FragColor = vec4(clamp(customEffect(vUv), 0.0, 1.0), 1.0); }`;
     high: { scale: 1, fps: 60, ambFps: 20 }
   };
 
-  return { compile, UNIFORMS, DEFAULT_EFFECTS: [], DEFAULT_AMBIENT, MODES, resolveMode, PERF };
+  // ---------- keeping saved effects in step with the built-in list ----------
+  // Built-in effects that earlier versions shipped and later versions removed.
+  // The number is a hash of the original code: an untouched copy is dropped,
+  // a copy the user edited is kept as a normal effect that can be deleted.
+  const RETIRED = { glitch: 2972807594, neon: 340720464 };
+
+  function hashCode(s) {
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    return h;
+  }
+
+  // Takes the saved list (or nothing) and returns { effects, changed }.
+  function syncEffects(stored) {
+    const defaults = SS.DEFAULT_EFFECTS;
+    const clone = (o) => JSON.parse(JSON.stringify(o));
+    if (!Array.isArray(stored) || !stored.length) {
+      return { effects: defaults.map(clone), changed: true };
+    }
+    let changed = false;
+    const out = [];
+    for (const fx of stored) {
+      if (!fx || typeof fx.code !== 'string') { changed = true; continue; }
+      if (fx.builtin && !defaults.some((d) => d.id === fx.id)) {
+        changed = true; // a built-in that is no longer shipped
+        if (RETIRED[fx.id] !== undefined && hashCode(fx.code) === RETIRED[fx.id]) continue; // untouched: drop it
+        out.push({ id: 'custom-' + fx.id, name: fx.name + ' (my version)', builtin: false, code: fx.code });
+        continue;
+      }
+      out.push(fx);
+    }
+    for (const d of defaults) { // built-ins added by newer versions
+      if (!out.some((e) => e.id === d.id)) { out.push(clone(d)); changed = true; }
+    }
+    return { effects: out, changed };
+  }
+
+  // The effect to use for a saved id. A retired effect the user had edited
+  // lives on under the id 'custom-<old id>'; otherwise fall back to the first.
+  function pickActive(list, id) {
+    return list.find((e) => e.id === id) || list.find((e) => e.id === 'custom-' + id) || list[0];
+  }
+
+  return { compile, UNIFORMS, DEFAULT_EFFECTS: [], DEFAULT_AMBIENT, MODES, resolveMode, PERF, syncEffects, pickActive };
 })();

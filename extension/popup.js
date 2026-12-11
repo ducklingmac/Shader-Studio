@@ -83,13 +83,12 @@ vec3 customEffect(vec2 uv) {
     state.mode = SS.resolveMode(s);
     if (SS.PERF[s.perf]) state.perf = s.perf;
     state.ambient = { ...SS.DEFAULT_AMBIENT, ...(s.ambient || {}) };
-    state.effects = Array.isArray(s.effects) && s.effects.length ? s.effects : clone(SS.DEFAULT_EFFECTS);
-    // built-in effects can't be deleted, so make sure they all exist
-    for (const d of SS.DEFAULT_EFFECTS) {
-      if (!state.effects.some((e) => e.id === d.id)) state.effects.push(clone(d));
-    }
-    state.activeId = state.effects.some((e) => e.id === s.activeId) ? s.activeId : state.effects[0].id;
-    if (!Array.isArray(s.effects) || !s.effects.length) persistEffects();
+    // bring the saved list in step with this version: add new built-ins,
+    // drop built-ins that were removed (an edited copy is kept as a normal effect)
+    const sync = SS.syncEffects(s.effects);
+    state.effects = sync.effects;
+    state.activeId = SS.pickActive(state.effects, s.activeId).id;
+    if (sync.changed || state.activeId !== s.activeId) persistEffects();
   }
 
   // ---------- render ----------

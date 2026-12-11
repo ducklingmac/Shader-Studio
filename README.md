@@ -10,7 +10,7 @@
 [![Manifest V3](https://img.shields.io/badge/manifest-v3-ff5fa2?style=for-the-badge)](extension/manifest.json)
 [![Privacy](https://img.shields.io/badge/network%20requests-0-6fdc8c?style=for-the-badge)](#-privacy--security)
 
-**Shader Studio is a browser extension that turns any YouTube video into a kaleidoscope, a concert LED wall, a glitchy VHS tape or a neon sketch.**<br>
+**Shader Studio is a browser extension that turns any YouTube video into a kaleidoscope, a concert LED wall or a rippling pool of water.**<br>
 Pick an effect, add a soft ambient glow, or write your own shader in a few lines of GLSL.
 
 [What is it?](#-what-is-shader-studio) · [Install](#-install) · [Features](#-features) · [Write your own effect](#-write-your-own-effect) · [Privacy](#-privacy--security) · [Troubleshooting](#-troubleshooting) · [Changelog](CHANGELOG.md)
@@ -44,7 +44,7 @@ It needs a **desktop browser**. Phones and tablets are not supported.
 | | |
 | --- | --- |
 | 🎛️ **Four modes** | **Off**, **Ambient only**, **Effect only**, or **Effect + Ambient**. Switch from the popup or press `Alt`+`E` on YouTube. |
-| 🎨 **5 built-in effects** | Kaleidoscope, Concert LED Wall, Water Ripple, Glitch / VHS and Neon Edges. Edit any of them and reset it later. |
+| 🎨 **3 built-in effects** | Kaleidoscope, Concert LED Wall and Water Ripple. More are on the way. Edit any of them and reset it later. |
 | 🧪 **Your own effects** | Every effect is one small function, `vec3 customEffect(vec2 uv)`. Write it in the popup and see it **live** on the video. |
 | 🎵 **Music reactive** | Effects can react to bass, mids, treble and beats through ready-made variables such as `uBass` and `uBeat`. |
 | 🌈 **Ambient light** | A soft glow behind the player that follows the picture. Three sliders: *Intensity*, *Size*, *Saturation*. |
@@ -52,8 +52,8 @@ It needs a **desktop browser**. Phones and tablets are not supported.
 | 🔒 **Private by design** | Runs only on `youtube.com`, asks for one permission (`storage`) and makes **no network requests**. |
 
 <div align="center">
-<img src="docs/images/effects.png" alt="The five built-in effects shown on a test image" width="860">
-<br><sub>The original picture and the five built-in effects (rendered here on a test image).</sub>
+<img src="docs/images/effects.png" alt="The built-in effects shown on a test image" width="860">
+<br><sub>The original picture and the three built-in effects (rendered here on a test image).</sub>
 </div>
 
 ## 📸 The popup
@@ -210,7 +210,7 @@ vec3 customEffect(vec2 uv) {
 
 - **Start from a built-in effect.** Click **Duplicate**, then change numbers and watch what moves.
 - **Aspect ratio:** `uv` is stretched to the video's shape. For round shapes, multiply `p.x` by `uResolution.x / uResolution.y`. The Kaleidoscope effect shows how.
-- **Keep it light.** Fewer `pick()` calls per pixel means a smoother video. Neon Edges uses eight, which is already plenty.
+- **Keep it light.** Fewer `pick()` calls per pixel means a smoother video. Eight is already plenty.
 - **Broke something?** Select a built-in effect and press **Reset** to get the original code back. **Reset** and **Delete** ask you to click a second time to confirm, so nothing is lost by accident.
 
 ---
@@ -222,11 +222,9 @@ vec3 customEffect(vec2 uv) {
 | **Kaleidoscope** | Six mirrored slices of the middle of the video that slowly turn around. | No |
 | **Concert LED Wall** | Bass makes it zoom, beats flash and split the colours, and stage light beams sweep out from the centre. | Yes, strongly |
 | **Water Ripple** | Circular waves spread from the middle and get stronger with the bass. | Yes |
-| **Glitch / VHS** | Horizontal bands jump sideways, colours split and scanlines run across. Beats make it much heavier. | Yes |
-| **Neon Edges** | An edge detector turns the picture into glowing, colour-shifting outlines. | Yes |
 
 > [!WARNING]
-> Concert LED Wall and Glitch / VHS can **flash and strobe** on strong beats. Avoid them if you are sensitive to flashing lights.
+> Concert LED Wall can **flash and strobe** on strong beats. Avoid them if you are sensitive to flashing lights.
 
 ---
 
@@ -329,7 +327,7 @@ shader-studio/
 ├── extension/
 │   ├── manifest.json     # Manifest V3, one permission, YouTube only
 │   ├── shared.js         # wraps your customEffect() in a full shader and compiles it
-│   ├── defaults.js       # the 5 built-in effects (plain GLSL text)
+│   ├── defaults.js       # the 3 built-in effects (plain GLSL text)
 │   ├── content.js        # runs on YouTube: renderer, audio analysis, ambient glow
 │   ├── popup.html        # the popup
 │   ├── popup.css

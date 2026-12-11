@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Removed
+- **Neon Edges** and **Glitch / VHS** are no longer built in. If you had them, an untouched copy simply disappears from the list. If you had edited one, your version stays as a normal effect named "Neon Edges (my version)" or "Glitch / VHS (my version)", and you can delete it yourself.
+
 ## [1.2.1] - 2026-12-07
 
 Bug fix and clearer documentation.

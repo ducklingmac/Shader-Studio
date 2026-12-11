@@ -25,8 +25,7 @@
   // ---------- which code is active ----------
   function currentCode() {
     const list = state.effects && state.effects.length ? state.effects : SS.DEFAULT_EFFECTS;
-    const fx = list.find((e) => e.id === state.activeId) || list[0];
-    return fx.code;
+    return SS.pickActive(list, state.activeId).code;
   }
 
   function applyCode() {
@@ -390,7 +389,7 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
     if (SS.PERF[s.perf]) state.perf = s.perf;
     if (s.ambient) state.ambient = { ...SS.DEFAULT_AMBIENT, ...s.ambient };
     if (s.activeId) state.activeId = s.activeId;
-    if (Array.isArray(s.effects)) state.effects = s.effects;
+    if (Array.isArray(s.effects)) state.effects = SS.syncEffects(s.effects).effects;
     ready = true;
     ensure();
   });
@@ -404,7 +403,7 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
     if (changes.perf && SS.PERF[changes.perf.newValue]) state.perf = changes.perf.newValue;
     if (changes.ambient) state.ambient = { ...SS.DEFAULT_AMBIENT, ...(changes.ambient.newValue || {}) };
     if (changes.activeId && changes.activeId.newValue) state.activeId = changes.activeId.newValue;
-    if (changes.effects && Array.isArray(changes.effects.newValue)) state.effects = changes.effects.newValue;
+    if (changes.effects && Array.isArray(changes.effects.newValue)) state.effects = SS.syncEffects(changes.effects.newValue).effects;
     applyCode();
   });
 
