@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added (engine)
+- **Feedback:** `prev(uv)` and `trail(uv, keep)` give an effect the previous frame, for trails, tunnels and patterns that feed on themselves.
+- **Full spectrum:** `spec(x)` returns the loudness of 64 pitch bands, with automatic gain so quiet music still moves.
+- **`uLevel`:** overall loudness, `0` in silence, so an effect can fade to black.
+- **`uFlash`:** a flash with a built-in safety limit of 2 per second followed by a rest of several seconds.
+- **`uDt`**, `luma()` and `pickCell()` helpers.
+- The video can now be fully hidden: an effect that never calls `pick()` does not even upload it. Audio analysis and the feedback buffer likewise only run for effects that use them.
+- Existing effects, including your own, run exactly as before.
+
 ### Removed
 - **Neon Edges** and **Glitch / VHS** are no longer built in. If you had them, an untouched copy simply disappears from the list. If you had edited one, your version stays as a normal effect named "Neon Edges (my version)" or "Glitch / VHS (my version)", and you can delete it yourself.
 

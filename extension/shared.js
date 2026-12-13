@@ -12,18 +12,38 @@ precision highp float;
 precision mediump float;
 #endif
 uniform sampler2D uVideo;
+uniform sampler2D uSpectrum;
+uniform sampler2D uPrev;
 uniform vec2 uResolution;
 uniform float uTime;
+uniform float uDt;
 uniform float uSpin;
 uniform float uBass;
 uniform float uMid;
 uniform float uTreble;
 uniform float uBeat;
+uniform float uLevel;
+uniform float uFlash;
 varying vec2 vUv;
 #define PI 3.14159265359
 vec3 pick(vec2 uv) {
   uv = 1.0 - abs(1.0 - mod(uv, 2.0));
   return texture2D(uVideo, uv).rgb;
+}
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+vec3 pickCell(vec2 uv, float cells) {
+  vec2 g = vec2(cells, max(cells * uResolution.y / max(uResolution.x, 1.0), 1.0));
+  return pick((floor(uv * g) + 0.5) / g);
+}
+float spec(float x) {
+  return texture2D(uSpectrum, vec2(clamp(x, 0.0, 1.0), 0.5)).r;
+}
+vec3 prev(vec2 uv) {
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec3(0.0);
+  return texture2D(uPrev, uv).rgb;
+}
+vec3 trail(vec2 uv, float keep) {
+  return max(prev(uv) * keep - 0.006, 0.0);
 }
 `;
 
@@ -32,7 +52,22 @@ void main() { gl_FragColor = vec4(clamp(customEffect(vUv), 0.0, 1.0), 1.0); }`;
 
   const HEADER_LINES = HEADER.split('\n').length - 1;
 
-  const UNIFORMS = ['uVideo', 'uResolution', 'uTime', 'uSpin', 'uBass', 'uMid', 'uTreble', 'uBeat'];
+  const UNIFORMS = ['uVideo', 'uSpectrum', 'uPrev', 'uResolution', 'uTime', 'uDt', 'uSpin',
+    'uBass', 'uMid', 'uTreble', 'uBeat', 'uLevel', 'uFlash'];
+
+  // What an effect needs, found by looking at its code (comments ignored).
+  // The page script only does the work an effect asks for: no video upload if it
+  // never calls pick(), no audio analysis if it uses no sound variable, and no
+  // feedback buffer unless it reads prev() or trail().
+  function usage(code) {
+    const s = String(code).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    return {
+      video: /\b(pick|pickCell)\s*\(/.test(s),
+      spectrum: /\bspec\s*\(/.test(s),
+      feedback: /\b(prev|trail)\s*\(/.test(s),
+      audio: /\b(uBass|uMid|uTreble|uBeat|uSpin|uLevel|uFlash)\b|\bspec\s*\(/.test(s)
+    };
+  }
 
   // Shift GLSL error line numbers so they match the user's own code.
   function mapErrors(log) {
@@ -71,6 +106,7 @@ void main() { gl_FragColor = vec4(clamp(customEffect(vUv), 0.0, 1.0), 1.0); }`;
     const program = gl.createProgram();
     gl.attachShader(program, v.shader);
     gl.attachShader(program, f.shader);
+    gl.bindAttribLocation(program, 0, 'aPos'); // every program reads its corner from slot 0
     gl.linkProgram(program);
     gl.deleteShader(v.shader);
     gl.deleteShader(f.shader);
@@ -146,5 +182,5 @@ void main() { gl_FragColor = vec4(clamp(customEffect(vUv), 0.0, 1.0), 1.0); }`;
     return list.find((e) => e.id === id) || list.find((e) => e.id === 'custom-' + id) || list[0];
   }
 
-  return { compile, UNIFORMS, DEFAULT_EFFECTS: [], DEFAULT_AMBIENT, MODES, resolveMode, PERF, syncEffects, pickActive };
+  return { compile, usage, UNIFORMS, DEFAULT_EFFECTS: [], DEFAULT_AMBIENT, MODES, resolveMode, PERF, syncEffects, pickActive };
 })();

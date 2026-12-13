@@ -12,6 +12,7 @@
   const state = {
     mode: 'both',
     perf: 'balanced',
+    flashes: true,
     activeId: SS.DEFAULT_EFFECTS[0].id,
     effects: null,
     ambient: { ...SS.DEFAULT_AMBIENT }
@@ -54,7 +55,7 @@
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const src = ctx.createMediaElementSource(video);
       const an = ctx.createAnalyser();
-      an.fftSize = 512;
+      an.fftSize = 1024;
       an.smoothingTimeConstant = 0.6;
       src.connect(an);
       an.connect(ctx.destination); // keep the sound audible
@@ -62,7 +63,7 @@
       ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.addEventListener(ev, resume, true));
       video.addEventListener('play', resume);
       resume();
-      video.__ssAudio = { an, data: new Uint8Array(an.frequencyBinCount) };
+      video.__ssAudio = { ctx, an, data: new Uint8Array(an.frequencyBinCount) };
     } catch (e) {
       log('Audio analysis unavailable (effects still run):', e);
       video.__ssAudio = null;
@@ -70,18 +71,87 @@
     return video.__ssAudio;
   }
 
-  const A = { bass: 0, mid: 0, treble: 0, beat: 0, avg: 0.3, spin: 0 };
-  const band = (d, a, b) => {
+  // What the effects can hear. bass / mid / treble / beat / spin are the original
+  // variables; level, the 64-band spectrum and the flash are for visualizer effects.
+  const A = { bass: 0, mid: 0, treble: 0, beat: 0, avg: 0.3, spin: 0, flash: 0 };
+  const spectrum = SSAudio.createSpectrum();
+  const flashGov = SSAudio.createFlashGovernor();
+
+  // average of the FFT bytes between two frequencies, 0..1
+  const bandMean = (d, binHz, f0, f1) => {
+    const a = Math.max(1, Math.round(f0 / binHz));
+    const b = Math.min(d.length, Math.max(a + 1, Math.round(f1 / binHz)));
     let s = 0;
     for (let i = a; i < b; i++) s += d[i];
     return s / ((b - a) * 255);
   };
   const follow = (cur, target, up, down) => cur + (target - cur) * (target > cur ? up : down);
 
+  function updateAudio(video, dt, now, wantAudio) {
+    const audio = wantAudio ? ensureAudio(video) : null;
+    const live = !!audio && !video.paused && audio.ctx.state === 'running';
+    if (live) {
+      audio.an.getByteFrequencyData(audio.data);
+      const d = audio.data;
+      const binHz = audio.ctx.sampleRate / audio.an.fftSize;
+      const b = bandMean(d, binHz, 94, 469);
+      const m = bandMean(d, binHz, 469, 3750);
+      const t = bandMean(d, binHz, 3750, 13125);
+      A.bass = follow(A.bass, b, 0.7, 0.12);
+      A.mid = follow(A.mid, m, 0.5, 0.1);
+      A.treble = follow(A.treble, t, 0.5, 0.1);
+      A.avg = A.avg * 0.97 + b * 0.03;
+      if (b > A.avg * 1.35 && b > 0.55) A.beat = 1;
+      // a full-screen flash needs a stronger hit, and the governor limits how often one may fire
+      if (state.flashes && b > A.avg * 1.5 && b > 0.62) flashGov.trigger(now);
+      spectrum.update(d, audio.ctx.sampleRate, audio.an.fftSize, dt);
+    } else {
+      A.bass *= 0.9; A.mid *= 0.9; A.treble *= 0.9;
+      spectrum.update(null, 48000, 1024, dt);
+    }
+    A.beat *= 0.88;
+    A.spin += dt * (0.2 + A.bass * 1.4);
+    A.flash = state.flashes ? flashGov.update(now) : 0;
+    return audio;
+  }
+
   // ---------- renderer (WebGL is only created once an effect is actually shown) ----------
+  const BLIT_VERT = `attribute vec2 aPos;
+varying vec2 vUv;
+void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+  const BLIT_FRAG = `precision mediump float;
+uniform sampler2D uTex;
+varying vec2 vUv;
+void main() { gl_FragColor = vec4(texture2D(uTex, vUv).rgb, 1.0); }`;
+
+  function setTexParams(gl) {
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  }
+
+  function makeTarget(gl, w, h) {
+    gl.activeTexture(gl.TEXTURE3); // a spare unit, so the video and spectrum bindings stay untouched
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    setTexParams(gl);
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex, fb, complete };
+  }
+
   function createRenderer(video, player) {
     const r = {
-      video, player, canvas: null, gl: null, prog: null, u: {},
+      video, player, canvas: null, gl: null, prog: null, u: {}, usage: SS.usage(''),
+      blit: null, blitTex: null, videoTex: null, specTex: null, feedback: null, noFeedback: false,
+      needClear: false, hintShown: false,
       drawn: false, failed: false, videoHidden: false, lastRender: 0
     };
 
@@ -98,13 +168,35 @@
       const buf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      const tex = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.activeTexture(gl.TEXTURE0);
+      r.videoTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, r.videoTex);
+      setTexParams(gl);
+      gl.activeTexture(gl.TEXTURE1);
+      r.specTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, r.specTex);
+      setTexParams(gl);
+
+      // the tiny program that copies the feedback buffer to the screen
+      const mk = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      };
+      const bp = gl.createProgram();
+      gl.attachShader(bp, mk(gl.VERTEX_SHADER, BLIT_VERT));
+      gl.attachShader(bp, mk(gl.FRAGMENT_SHADER, BLIT_FRAG));
+      gl.bindAttribLocation(bp, 0, 'aPos');
+      gl.linkProgram(bp);
+      r.blit = bp;
+      r.blitTex = gl.getUniformLocation(bp, 'uTex');
+
       r.canvas = canvas;
       r.gl = gl;
       return true;
@@ -119,14 +211,52 @@
       }
       if (r.prog) gl.deleteProgram(r.prog);
       r.prog = res.program;
+      r.usage = SS.usage(code);
       gl.useProgram(r.prog);
-      const loc = gl.getAttribLocation(r.prog, 'aPos');
-      gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       r.u = {};
       for (const n of SS.UNIFORMS) r.u[n] = gl.getUniformLocation(r.prog, n);
       gl.uniform1i(r.u.uVideo, 0);
+      gl.uniform1i(r.u.uSpectrum, 1);
+      gl.uniform1i(r.u.uPrev, 2);
+      r.needClear = true;      // a new effect starts from a black picture
+      if (!r.usage.feedback) r.freeFeedback();
       return true;
+    };
+
+    r.freeFeedback = () => {
+      const gl = r.gl, f = r.feedback;
+      if (!gl || !f) return;
+      for (const t of f.t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }
+      r.feedback = null;
+    };
+
+    // two pictures the size of the canvas: the effect reads one and draws into the other
+    r.ensureFeedback = (w, h) => {
+      const gl = r.gl;
+      let f = r.feedback;
+      if (f && f.w === w && f.h === h) return f;
+      r.freeFeedback();
+      f = { w, h, cur: 0, t: [makeTarget(gl, w, h), makeTarget(gl, w, h)] };
+      if (!f.t[0].complete || !f.t[1].complete) {
+        r.noFeedback = true;
+        log('This graphics card cannot draw into a texture; effects that need a trail show without it.');
+        for (const t of f.t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }
+        return null;
+      }
+      r.feedback = f;
+      r.needClear = false;
+      return f;
+    };
+
+    r.clearFeedback = () => {
+      const gl = r.gl, f = r.feedback;
+      if (!f) return;
+      gl.clearColor(0, 0, 0, 1);
+      for (const t of f.t) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     };
 
     // a new video (next track) may be readable again
@@ -240,9 +370,9 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
     }
   }
 
-  // ---------- small on-screen label when the mode changes ----------
+  // ---------- small on-screen label (mode changes, hints) ----------
   let toastTimer = null;
-  function showToast(text) {
+  function showToast(text, ms) {
     const player = rt && rt.player;
     if (!player) return;
     let t = player.querySelector('.ss-toast');
@@ -257,7 +387,7 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
     t.textContent = text;
     t.style.opacity = '1';
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 1400);
+    toastTimer = setTimeout(() => { t.style.opacity = '0'; }, ms || 1400);
   }
 
   // ---------- main loop ----------
@@ -309,22 +439,12 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
 
-    // audio
-    const audio = ensureAudio(video);
-    if (audio && !video.paused) {
-      audio.an.getByteFrequencyData(audio.data);
-      const d = audio.data;
-      const b = band(d, 1, 5), m = band(d, 5, 40), t = band(d, 40, 140);
-      A.bass = follow(A.bass, b, 0.7, 0.12);
-      A.mid = follow(A.mid, m, 0.5, 0.1);
-      A.treble = follow(A.treble, t, 0.5, 0.1);
-      A.avg = A.avg * 0.97 + b * 0.03;
-      if (b > A.avg * 1.35 && b > 0.55) A.beat = 1;
-    } else {
-      A.bass *= 0.9; A.mid *= 0.9; A.treble *= 0.9;
+    const U = r.usage;
+    const audio = updateAudio(video, dt, now, U.audio);
+    if (U.audio && !audio && video.__ssAudio === undefined && !video.paused && !r.hintShown) {
+      r.hintShown = true; // the browser only allows sound analysis after a click or key press
+      showToast('Click the page once to start the music reaction', 4000);
     }
-    A.beat *= 0.88;
-    A.spin += dt * (0.2 + A.bass * 1.4);
 
     // fit the canvas exactly over the video, at the chosen render resolution
     const { player, canvas, gl, u } = r;
@@ -344,22 +464,56 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
       gl.viewport(0, 0, w, h);
     }
 
-    try {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
-    } catch (err) {
-      r.failed = true; // e.g. DRM-protected video can't be read by WebGL
-      log('Cannot read this video into WebGL:', err);
-      return;
+    gl.useProgram(r.prog);
+
+    // the video is only uploaded if the effect actually reads it
+    if (U.video) {
+      try {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, r.videoTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+      } catch (err) {
+        r.failed = true; // e.g. DRM-protected video can't be read by WebGL
+        log('Cannot read this video into WebGL:', err);
+        return;
+      }
+    }
+    if (U.spectrum) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, r.specTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, SSAudio.BANDS, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, spectrum.bytes);
     }
 
     gl.uniform2f(u.uResolution, w, h);
     gl.uniform1f(u.uTime, (now - t0) / 1000);
+    gl.uniform1f(u.uDt, dt);
     gl.uniform1f(u.uSpin, A.spin);
     gl.uniform1f(u.uBass, A.bass);
     gl.uniform1f(u.uMid, A.mid);
     gl.uniform1f(u.uTreble, A.treble);
     gl.uniform1f(u.uBeat, A.beat);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1f(u.uLevel, spectrum.level);
+    gl.uniform1f(u.uFlash, A.flash);
+
+    const fb = U.feedback && !r.noFeedback ? r.ensureFeedback(w, h) : null;
+    if (fb) {
+      if (r.needClear) { r.clearFeedback(); r.needClear = false; }
+      // draw into one picture while reading the other, then copy the new one to the screen
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, fb.t[1 - fb.cur].tex);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb.t[fb.cur].fb);
+      gl.viewport(0, 0, w, h);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.useProgram(r.blit);
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, fb.t[fb.cur].tex);
+      gl.uniform1i(r.blitTex, 3);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      fb.cur = 1 - fb.cur;
+    } else {
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
     if (ambientOn) updateAmbient(r, canvas, now); // right after drawing, while the frame is still readable
 
     if (!r.drawn) {
@@ -382,11 +536,12 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
   }
 
   // ---------- settings (chrome.storage.local: stays on this device, never synced) ----------
-  const KEYS = ['mode', 'perf', 'activeId', 'effects', 'ambient', 'enabled'];
+  const KEYS = ['mode', 'perf', 'flashes', 'activeId', 'effects', 'ambient', 'enabled'];
 
   chrome.storage.local.get(KEYS).then((s) => {
     state.mode = SS.resolveMode(s);
     if (SS.PERF[s.perf]) state.perf = s.perf;
+    state.flashes = s.flashes !== false;
     if (s.ambient) state.ambient = { ...SS.DEFAULT_AMBIENT, ...s.ambient };
     if (s.activeId) state.activeId = s.activeId;
     if (Array.isArray(s.effects)) state.effects = SS.syncEffects(s.effects).effects;
@@ -401,6 +556,10 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
       showToast(MODE_NAMES[state.mode]);
     }
     if (changes.perf && SS.PERF[changes.perf.newValue]) state.perf = changes.perf.newValue;
+    if (changes.flashes) {
+      state.flashes = changes.flashes.newValue !== false;
+      if (!state.flashes) flashGov.reset();
+    }
     if (changes.ambient) state.ambient = { ...SS.DEFAULT_AMBIENT, ...(changes.ambient.newValue || {}) };
     if (changes.activeId && changes.activeId.newValue) state.activeId = changes.activeId.newValue;
     if (changes.effects && Array.isArray(changes.effects.newValue)) state.effects = SS.syncEffects(changes.effects.newValue).effects;

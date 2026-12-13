@@ -161,6 +161,21 @@ Open the popup, click **+ New**, open **Edit code**, paste your function, and th
 | `uSpin` | `float` | A rotation angle that keeps growing and speeds up with the bass. |
 | `PI` | constant | `3.14159265359` |
 
+**For music visualizers** (all optional; older effects do not need them):
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `spec(float x)` | function | Loudness of one pitch, `0..1`. `x = 0` is the lowest note, `x = 1` the highest (64 bands, spaced like a piano). |
+| `uLevel` | `float` | Overall loudness, `0..1`. It is `0` in silence, so an effect built on it goes black. |
+| `uFlash` | `float` | A safe full-screen flash: jumps to `1` on a strong hit and fades in about a quarter of a second. At most 2 per second, then a rest of several seconds. |
+| `prev(vec2 uv)` | function | The colour this pixel had in the **previous frame**. |
+| `trail(vec2 uv, float keep)` | function | `prev(uv)` faded by `keep` (for example `0.94`). Lets shapes leave trails or sink into a tunnel. |
+| `uDt` | `float` | Seconds since the last frame. Multiply speeds by `uDt * 60` so they look the same at 30 and 60 fps. |
+| `luma(vec3 c)` | function | Brightness of a colour, `0..1`. |
+| `pickCell(vec2 uv, float cells)` | function | The video colour at the middle of a grid cell, `cells` cells across. Useful for ASCII or LED-wall looks. |
+
+**How much of the video shows** is up to your effect: never call `pick()` and the video is fully hidden (and not even read), mix it in with a small weight for a faint ghost, or use it only as a colour source with `pickCell()`.
+
 You can write helper functions above `customEffect`, and use any GLSL ES 1.00 function (`sin`, `mix`, `smoothstep`, `fract`, `length`, ...).
 
 ### Examples to try
@@ -342,7 +357,7 @@ shader-studio/
 
 1. `content.js` finds YouTube's `<video>` and draws a WebGL canvas exactly on top of it.
 2. Each frame, the video is uploaded as a texture. Your `customEffect()` runs once per pixel on the GPU.
-3. A Web Audio analyser (in memory only) turns the sound into `uBass`, `uMid`, `uTreble` and `uBeat`.
+3. A Web Audio analyser (in memory only) turns the sound into `uBass`, `uMid`, `uTreble`, `uBeat` and a 64-band spectrum. The page only does the work an effect asks for: no video upload if it never calls `pick()`, no audio analysis if it uses no sound variable, and no feedback buffer unless it uses `prev()` or `trail()`.
 4. For ambient light, the result is copied into a tiny 64×36 canvas that CSS stretches and blurs behind the player.
 
 ## 🧑‍💻 Development
