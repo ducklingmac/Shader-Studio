@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added (effects)
+- **Beamer Kaleido:** neon beads and petals on black with 4, 6, 8 or 12-way symmetry and a lens-like bulge. A burst every 1.5 to 2.5 seconds (edge lines, centre star, dense turning colours, tiny blue stars, black). Overlapping colours turn white. Silent music leaves long black gaps.
+- **Spectrum Tunnel:** frequency bars on a tunnel wall that rush toward you, faster with the bass.
+- **Rotating Geometry:** ray-marched neon wireframe cubes that swell and spin with the bass.
+- The three new effects hide the video and go black in silence. Only Beamer Kaleido uses the flash, and only softly.
+
 ### Added (engine)
 - **Feedback:** `prev(uv)` and `trail(uv, keep)` give an effect the previous frame, for trails, tunnels and patterns that feed on themselves.
 - **Full spectrum:** `spec(x)` returns the loudness of 64 pitch bands, with automatic gain so quiet music still moves.

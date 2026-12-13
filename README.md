@@ -44,7 +44,7 @@ It needs a **desktop browser**. Phones and tablets are not supported.
 | | |
 | --- | --- |
 | 🎛️ **Four modes** | **Off**, **Ambient only**, **Effect only**, or **Effect + Ambient**. Switch from the popup or press `Alt`+`E` on YouTube. |
-| 🎨 **3 built-in effects** | Kaleidoscope, Concert LED Wall and Water Ripple. More are on the way. Edit any of them and reset it later. |
+| 🎨 **6 built-in effects** | Kaleidoscope, Concert LED Wall, Water Ripple and three music visualizers: Beamer Kaleido, Spectrum Tunnel and Rotating Geometry. Edit any of them and reset it later. |
 | 🧪 **Your own effects** | Every effect is one small function, `vec3 customEffect(vec2 uv)`. Write it in the popup and see it **live** on the video. |
 | 🎵 **Music reactive** | Effects can react to bass, mids, treble and beats through ready-made variables such as `uBass` and `uBeat`. |
 | 🌈 **Ambient light** | A soft glow behind the player that follows the picture. Three sliders: *Intensity*, *Size*, *Saturation*. |
@@ -53,7 +53,7 @@ It needs a **desktop browser**. Phones and tablets are not supported.
 
 <div align="center">
 <img src="docs/images/effects.png" alt="The built-in effects shown on a test image" width="860">
-<br><sub>The original picture and the three built-in effects (rendered here on a test image).</sub>
+<br><sub>The original picture and the six built-in effects (rendered here on a test image with music playing).</sub>
 </div>
 
 ## 📸 The popup
@@ -237,9 +237,14 @@ vec3 customEffect(vec2 uv) {
 | **Kaleidoscope** | Six mirrored slices of the middle of the video that slowly turn around. | No |
 | **Concert LED Wall** | Bass makes it zoom, beats flash and split the colours, and stage light beams sweep out from the centre. | Yes, strongly |
 | **Water Ripple** | Circular waves spread from the middle and get stronger with the bass. | Yes |
+| **Beamer Kaleido** | Neon beads and petals on black in a 4, 6, 8 or 12-way mirror, seen through a slightly bulging lens. Every 1.5 to 2.5 seconds a burst plays: thin lines at the edge, a star in the middle, a dense pattern with turning colours, then it shrinks into tiny blue stars and goes dark. Overlapping colours burn white. Quiet music leaves long black gaps. | Yes, only with sound |
+| **Spectrum Tunnel** | Frequency bars on the walls of a tunnel. The bars rush toward you, faster with the bass, and a bass hit sends a ring down the tunnel. | Yes, only with sound |
+| **Rotating Geometry** | Two neon wireframe cubes turning inside each other (ray-marched on the GPU). They swell and spin faster with the bass. | Yes, only with sound |
+
+The three music visualizers hide the video completely and go black when the music stops. Click the page once after YouTube loads so the browser lets the extension listen. Rotating Geometry is the heaviest effect; pick the **Light** performance preset if your computer struggles.
 
 > [!WARNING]
-> Concert LED Wall can **flash and strobe** on strong beats. Avoid them if you are sensitive to flashing lights.
+> Concert LED Wall can **flash and strobe** on strong beats, and Beamer Kaleido adds a soft white pulse on strong hits (never more than 2 per second). Avoid them if you are sensitive to flashing lights.
 
 ---
 
@@ -342,7 +347,7 @@ shader-studio/
 ├── extension/
 │   ├── manifest.json     # Manifest V3, one permission, YouTube only
 │   ├── shared.js         # wraps your customEffect() in a full shader and compiles it
-│   ├── defaults.js       # the 3 built-in effects (plain GLSL text)
+│   ├── defaults.js       # the 6 built-in effects (plain GLSL text)
 │   ├── content.js        # runs on YouTube: renderer, audio analysis, ambient glow
 │   ├── popup.html        # the popup
 │   ├── popup.css
@@ -375,7 +380,7 @@ Contributions are welcome: new built-in effects, bug fixes and ideas. Please ope
 
 - Export and import effects as JSON to share them
 - Per-effect speed and intensity sliders
-- More built-in effects (tunnel, plasma, pixelate)
+- More music visualizers (particles, ring spectrum, ASCII)
 - A Chrome Web Store release
 
 ## 📜 License
