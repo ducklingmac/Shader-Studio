@@ -73,7 +73,7 @@
 
   // What the effects can hear. bass / mid / treble / beat / spin are the original
   // variables; level, the 64-band spectrum and the flash are for visualizer effects.
-  const A = { bass: 0, mid: 0, treble: 0, beat: 0, avg: 0.3, spin: 0, flash: 0 };
+  const A = { bass: 0, mid: 0, treble: 0, beat: 0, avg: 0.3, spin: 0, flash: 0, burstT: -1e9, burstId: 0 };
   const spectrum = SSAudio.createSpectrum();
   const flashGov = SSAudio.createFlashGovernor();
 
@@ -102,6 +102,13 @@
       A.treble = follow(A.treble, t, 0.5, 0.1);
       A.avg = A.avg * 0.97 + b * 0.03;
       if (b > A.avg * 1.35 && b > 0.55) A.beat = 1;
+      // a "burst" for show effects: on a strong beat, at least 1.5 s after the last one;
+      // if 2.5 s pass in loud music without one, the next rising hit will do (3.5 s at the latest)
+      const gap = now - A.burstT;
+      const strong = b > A.avg * 1.35 && b > 0.55;
+      const rising = b > (A.prevB || 0) + 0.02 && b > A.avg && spectrum.level > 0.2;
+      if (gap >= 1500 && (strong || (gap >= 2500 && rising) || (gap >= 3500 && spectrum.level > 0.2))) { A.burstT = now; A.burstId++; }
+      A.prevB = b;
       // a full-screen flash needs a stronger hit, and the governor limits how often one may fire
       if (state.flashes && b > A.avg * 1.5 && b > 0.62) flashGov.trigger(now);
       spectrum.update(d, audio.ctx.sampleRate, audio.an.fftSize, dt);
@@ -494,6 +501,8 @@ html[data-ss-ambient] { background-color: var(--ss-bg, #0f0f0f) !important; }`;
     gl.uniform1f(u.uBeat, A.beat);
     gl.uniform1f(u.uLevel, spectrum.level);
     gl.uniform1f(u.uFlash, A.flash);
+    gl.uniform1f(u.uBurstAge, Math.min((now - A.burstT) / 1000, 99));
+    gl.uniform1f(u.uBurstId, A.burstId);
 
     const fb = U.feedback && !r.noFeedback ? r.ensureFeedback(w, h) : null;
     if (fb) {

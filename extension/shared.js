@@ -24,6 +24,8 @@ uniform float uTreble;
 uniform float uBeat;
 uniform float uLevel;
 uniform float uFlash;
+uniform float uBurstAge;
+uniform float uBurstId;
 varying vec2 vUv;
 #define PI 3.14159265359
 vec3 pick(vec2 uv) {
@@ -53,7 +55,7 @@ void main() { gl_FragColor = vec4(clamp(customEffect(vUv), 0.0, 1.0), 1.0); }`;
   const HEADER_LINES = HEADER.split('\n').length - 1;
 
   const UNIFORMS = ['uVideo', 'uSpectrum', 'uPrev', 'uResolution', 'uTime', 'uDt', 'uSpin',
-    'uBass', 'uMid', 'uTreble', 'uBeat', 'uLevel', 'uFlash'];
+    'uBass', 'uMid', 'uTreble', 'uBeat', 'uLevel', 'uFlash', 'uBurstAge', 'uBurstId'];
 
   // What an effect needs, found by looking at its code (comments ignored).
   // The page script only does the work an effect asks for: no video upload if it
@@ -65,7 +67,7 @@ void main() { gl_FragColor = vec4(clamp(customEffect(vUv), 0.0, 1.0), 1.0); }`;
       video: /\b(pick|pickCell)\s*\(/.test(s),
       spectrum: /\bspec\s*\(/.test(s),
       feedback: /\b(prev|trail)\s*\(/.test(s),
-      audio: /\b(uBass|uMid|uTreble|uBeat|uSpin|uLevel|uFlash)\b|\bspec\s*\(/.test(s)
+      audio: /\b(uBass|uMid|uTreble|uBeat|uSpin|uLevel|uFlash|uBurstAge|uBurstId)\b|\bspec\s*\(/.test(s)
     };
   }
 

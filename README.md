@@ -170,6 +170,8 @@ Open the popup, click **+ New**, open **Edit code**, paste your function, and th
 | `uFlash` | `float` | A safe full-screen flash: jumps to `1` on a strong hit and fades in about a quarter of a second. At most 2 per second, then a rest of several seconds. |
 | `prev(vec2 uv)` | function | The colour this pixel had in the **previous frame**. |
 | `trail(vec2 uv, float keep)` | function | `prev(uv)` faded by `keep` (for example `0.94`). Lets shapes leave trails or sink into a tunnel. |
+| `uBurstAge` | `float` | Seconds since the last strong beat that counts as a "burst" (at least 1.5 s apart; `99` before the first one). Lets an effect play a short animation on the beat. |
+| `uBurstId` | `float` | A counter that goes up by one at every burst, handy for picking something new each time. |
 | `uDt` | `float` | Seconds since the last frame. Multiply speeds by `uDt * 60` so they look the same at 30 and 60 fps. |
 | `luma(vec3 c)` | function | Brightness of a colour, `0..1`. |
 | `pickCell(vec2 uv, float cells)` | function | The video colour at the middle of a grid cell, `cells` cells across. Useful for ASCII or LED-wall looks. |
@@ -237,7 +239,7 @@ vec3 customEffect(vec2 uv) {
 | **Kaleidoscope** | Six mirrored slices of the middle of the video that slowly turn around. | No |
 | **Concert LED Wall** | Bass makes it zoom, beats flash and split the colours, and stage light beams sweep out from the centre. | Yes, strongly |
 | **Water Ripple** | Circular waves spread from the middle and get stronger with the bass. | Yes |
-| **Beamer Kaleido** | Neon beads and petals on black in a 4, 6, 8 or 12-way mirror, seen through a slightly bulging lens. Every 1.5 to 2.5 seconds a burst plays: thin lines at the edge, a star in the middle, a dense pattern with turning colours, then it shrinks into tiny blue stars and goes dark. Overlapping colours burn white. Quiet music leaves long black gaps. | Yes, only with sound |
+| **Beamer Kaleido** | Neon beads and petals on black in a 4, 6, 8 or 12-way mirror, seen through a slightly bulging lens. A burst plays on a strong beat of the music (at least 1.5 seconds apart): thin lines at the edge, a star in the middle, a dense pattern with turning colours, then it shrinks into tiny blue stars and goes dark. Overlapping colours burn white. Between bursts small glowing particles drift around at random speeds and directions. Quiet music leaves long black gaps. | Yes, only with sound |
 | **Spectrum Tunnel** | Frequency bars on the walls of a tunnel. The bars rush toward you, faster with the bass, and a bass hit sends a ring down the tunnel. | Yes, only with sound |
 | **Rotating Geometry** | Two neon wireframe cubes turning inside each other (ray-marched on the GPU). They swell and spin faster with the bass. | Yes, only with sound |
 

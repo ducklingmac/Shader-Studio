@@ -107,7 +107,7 @@ vec3 customEffect(vec2 uv) {
     name: 'Beamer Kaleido',
     builtin: true,
     code: `// Beamer Kaleido (music): neon beads and petals in a 4, 6, 8 or 12-way mirror
-// on black. Every 1.5 to 2.5 seconds a burst plays: thin lines at the edge, a star
+// on black. On a strong beat (1.5 to 2.5 seconds apart) a burst plays: thin lines at the edge, a star
 // in the middle, a dense pattern with turning colours, then it shrinks into tiny blue
 // stars and goes dark. Quiet music = long black gaps. Where colours overlap they turn
 // white. The video is hidden. Needs sound: click the page once.
@@ -130,13 +130,9 @@ vec3 customEffect(vec2 uv) {
     float sc = 1.0 + (0.012 + uBass * 0.02) * f60;
     vec3 col = trail((p * sc) / vec2(aspect, 1.0) + 0.5, pow(0.92, f60));
 
-    // burst clock: one burst per slot, 1.5 to 2.5 seconds apart
-    float slot = floor(uTime / 2.0);
-    float s0 = slot * 2.0 + hash1(slot) * 0.5;
-    float s1 = (slot - 1.0) * 2.0 + hash1(slot - 1.0) * 0.5;
-    float cur = step(s0, uTime);
-    float age = uTime - mix(s1, s0, cur);
-    float id = mix(slot - 1.0, slot, cur);
+    // burst clock: a burst starts on a strong beat (at least 1.5 s after the last one)
+    float age = uBurstAge;
+    float id = uBurstId;
 
     // this burst's mirror count and colour
     float pick4 = floor(hash1(id * 3.7) * 4.0);
@@ -176,7 +172,7 @@ vec3 customEffect(vec2 uv) {
     vec2 cell = fract(g) - 0.5;
     vec2 cid = floor(g);
     float sb = spec(clamp(r * 1.3 + hash2(cid) * 0.15, 0.0, 1.0));
-    float rad = 0.14 + 0.32 * sb;
+    float rad = (0.14 + 0.32 * sb) * (1.0 + 0.5 * uBeat);
     float bead = smoothstep(rad, rad * 0.3, length(cell));
     float fr = fract(r * 4.0 - age * 0.6) - 0.5;
     float lat = (a - seg * 0.25) * r * 9.0 / max(seg, 0.1);
@@ -194,6 +190,29 @@ vec3 customEffect(vec2 uv) {
     float on = step(0.82, hash2(sc2 + id)) * step(length(p), 0.45);
     float tw = 0.6 + 0.4 * sin(uTime * 30.0 + hash2(sc2) * 6.28);
     e += vec3(0.25, 0.55, 1.0) * dot2 * on * tw * w4 * 1.4;
+
+    // drifting particles: each has its own speed and direction and wanders a little
+    float tt = uTime * 0.5 + uSpin * 0.5;
+    float pt = 0.0;
+    vec3 pc = vec3(0.0);
+    for (int i = 0; i < 36; i++) {
+        float fi = float(i);
+        float h1 = hash1(fi * 1.31 + 0.7);
+        float h2 = hash1(fi * 2.17 + 3.1);
+        float h3 = hash1(fi * 3.71 + 5.9);
+        float speed = 0.05 + 0.5 * h2 * h2;
+        float dist = fract(h3 + tt * speed) * 0.95;
+        float dir = h1 * 6.28318 + 0.8 * sin(tt * (0.5 + h2) + fi);
+        vec2 pos = dist * vec2(cos(dir), sin(dir));
+        pos += 0.03 * vec2(sin(tt * 2.0 * h3 + fi), cos(tt * 1.7 * h1 + fi));
+        float size = 0.006 + 0.01 * h3 + 0.012 * uBeat;
+        float dd = length(p - pos);
+        float glow = size * size / (dd * dd + size * size * 0.25);
+        float fade = smoothstep(0.0, 0.1, dist) * (1.0 - smoothstep(0.7, 0.95, dist));
+        pt += glow * fade;
+        pc += hsv(hue0 + h1 + tt * 0.1, 0.8, 1.0) * glow * fade;
+    }
+    e += pc * 0.35;
 
     // where colours overlap they burn white
     e += vec3(1.0) * smoothstep(0.08, 0.5, min(e.r, min(e.g, e.b)));
