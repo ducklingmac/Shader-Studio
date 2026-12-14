@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added (branding)
+- **Logo:** a six-petal flower icon for the toolbar, the extensions page and the popup header (`extension/icons/`), plus `docs/images/logo.png` and `logo.svg`.
+- README redesigned for GitHub: contents list, effect gallery at the top, flashing-light warning, roadmap.
+
 ### Added (effects)
 - **Beamer Kaleido:** neon beads and petals on black with 4, 6, 8 or 12-way symmetry and a lens-like bulge. A burst on a strong beat, at least 1.5 seconds apart (edge lines, centre star, dense turning colours, tiny blue stars, black), plus drifting particles with random speeds and directions. Overlapping colours turn white. Silent music leaves long black gaps.
 - **Spectrum Tunnel:** frequency bars on a tunnel wall that rush toward you, faster with the bass.

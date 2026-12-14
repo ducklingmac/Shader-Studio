@@ -10,66 +10,81 @@
 [![Manifest V3](https://img.shields.io/badge/manifest-v3-ff5fa2?style=for-the-badge)](extension/manifest.json)
 [![Privacy](https://img.shields.io/badge/network%20requests-0-6fdc8c?style=for-the-badge)](#-privacy--security)
 
-**Shader Studio is a browser extension that turns any YouTube video into a kaleidoscope, a concert LED wall or a rippling pool of water.**<br>
+**Turn any YouTube video into a kaleidoscope, a concert LED wall or a dancing neon tunnel, and make your music visible.**<br>
 Pick an effect, add a soft ambient glow, or write your own shader in a few lines of GLSL.
 
-[What is it?](#-what-is-shader-studio) · [Install](#-install) · [Features](#-features) · [Write your own effect](#-write-your-own-effect) · [Privacy](#-privacy--security) · [Troubleshooting](#-troubleshooting) · [Changelog](CHANGELOG.md)
+[Install](#-install) · [Effects](#-the-built-in-effects) · [Features](#-features) · [Write your own](#-write-your-own-effect) · [Privacy](#-privacy--security) · [Troubleshooting](#-troubleshooting) · [Changelog](CHANGELOG.md)
 
 </div>
+
+<div align="center">
+<img src="docs/images/effects.png" alt="Shader Studio effects: original, Kaleidoscope, Concert LED Wall, Water Ripple, Beamer Kaleido, Spectrum Tunnel and Rotating Geometry" width="900">
+<br><sub>The original picture and the six built-in effects (rendered on a test image, with music playing).</sub>
+</div>
+
+> [!WARNING]
+> Some effects **flash** on strong beats (Concert LED Wall, and a soft pulse in Beamer Kaleido). Avoid them if you are sensitive to flashing lights.
+
+---
+
+## 📑 Contents
+
+- [What is Shader Studio?](#-what-is-shader-studio)
+- [Features](#-features)
+- [Install](#-install)
+- [How to use it](#-how-to-use-it)
+- [The built-in effects](#-the-built-in-effects)
+- [Write your own effect](#-write-your-own-effect)
+- [Privacy & security](#-privacy--security)
+- [Troubleshooting](#-troubleshooting)
+- [Known limits](#-known-limits)
+- [Project layout](#-project-layout) · [Development](#-development) · [Roadmap](#-roadmap) · [License](#-license)
 
 ---
 
 ## 🧩 What is Shader Studio?
 
-Shader Studio is a **browser extension**: a small add-on that you install in your web browser, like an ad blocker or a dark-mode add-on. It is **not** a website, a phone app or a separate program.
+Shader Studio is a **browser extension**: a small add-on you install in your web browser, like an ad blocker or a dark-mode add-on. It is **not** a website, a phone app or a separate program.
 
 Once it is installed:
 
-- A **Shader Studio icon** appears in your browser's toolbar. Clicking it opens a small control panel (the *popup*).
-- When you watch a video on **youtube.com**, the extension draws the chosen effect over the video, and an ambient glow behind it if you want one.
+- A **Shader Studio icon** (the six-petal flower) appears in your browser's toolbar. Clicking it opens a small control panel, the *popup*.
+- On a video at **youtube.com**, the extension draws the chosen effect over the picture, and an ambient glow behind it if you want one.
 - On every other website it does nothing at all.
 
 It needs a **desktop browser**. Phones and tablets are not supported.
 
 | Browser | Status |
 | --- | --- |
-| **Brave** | ✅ Supported (this is where it is developed and tested, on Linux) |
-| **Google Chrome**, **Microsoft Edge** | ✅ Supported (same engine as Brave; install steps below) |
+| **Brave** | ✅ Supported (developed and tested here, on Linux) |
+| **Google Chrome**, **Microsoft Edge** | ✅ Supported (same engine as Brave; same install steps) |
 | **Opera, Vivaldi** and other Chromium browsers | 🟡 Should work, not tested |
-| **Firefox** and other Firefox-based browsers | ⏳ Not yet. Support is planned. |
+| **Firefox** and Firefox-based browsers | ⏳ Planned, not supported yet |
 | **Safari**, phone and tablet browsers | ❌ Not supported |
 
 ## ✨ Features
 
 | | |
 | --- | --- |
-| 🎛️ **Four modes** | **Off**, **Ambient only**, **Effect only**, or **Effect + Ambient**. Switch from the popup or press `Alt`+`E` on YouTube. |
-| 🎨 **6 built-in effects** | Kaleidoscope, Concert LED Wall, Water Ripple and three music visualizers: Beamer Kaleido, Spectrum Tunnel and Rotating Geometry. Edit any of them and reset it later. |
+| 🎛️ **Four modes** | **Off**, **Ambient only**, **Effect only**, or **Effect + Ambient**. Switch in the popup or press `Alt`+`E` on YouTube. |
+| 🎨 **6 built-in effects** | Three video effects (Kaleidoscope, Concert LED Wall, Water Ripple) and three music visualizers (Beamer Kaleido, Spectrum Tunnel, Rotating Geometry). Edit any of them and reset it later. |
+| 🎵 **Music reactive** | Effects hear bass, mids, treble, beats and a full 64-band spectrum, and can go dark when the music stops. |
 | 🧪 **Your own effects** | Every effect is one small function, `vec3 customEffect(vec2 uv)`. Write it in the popup and see it **live** on the video. |
-| 🎵 **Music reactive** | Effects can react to bass, mids, treble and beats through ready-made variables such as `uBass` and `uBeat`. |
 | 🌈 **Ambient light** | A soft glow behind the player that follows the picture. Three sliders: *Intensity*, *Size*, *Saturation*. |
-| ⚡ **Light on your computer** | Three performance presets, and it does no work while the tab is hidden or the video is off screen. |
+| ⚡ **Light on your computer** | Three performance presets. It does no work while the tab is hidden or the video is off screen. |
 | 🔒 **Private by design** | Runs only on `youtube.com`, asks for one permission (`storage`) and makes **no network requests**. |
 
 <div align="center">
-<img src="docs/images/effects.png" alt="The built-in effects shown on a test image" width="860">
-<br><sub>The original picture and the six built-in effects (rendered here on a test image with music playing).</sub>
-</div>
-
-## 📸 The popup
-
-<div align="center">
 <img src="docs/images/popup.png" alt="The Shader Studio popup" width="330">
+<br><sub>The popup: choose a mode and an effect, edit the code, tune the glow and the performance.</sub>
 </div>
-
-Choose a mode, pick an effect chip, open **Edit code** to change it, and adjust the glow and the performance preset. Everything applies instantly to the open YouTube tab.
 
 ---
 
 ## 🚀 Install
 
 > [!NOTE]
-> Shader Studio is a browser extension for **desktop Brave, Google Chrome and Microsoft Edge** (and other Chromium browsers). It is not on the Chrome Web Store yet, so you install it as an *unpacked extension*. This takes about a minute. Firefox is not supported yet.
+> Shader Studio is for **desktop Brave, Google Chrome and Microsoft Edge** (and other Chromium browsers). It is not on the Chrome Web Store yet, so you install it as an *unpacked extension*. It takes about a minute.
 
 1. **Download** the latest `shader-studio-vX.Y.Z.zip` from the [Releases page](https://github.com/ducklingmac/Shader-Studio/releases) and unzip it.
    Or clone the repository: `git clone https://github.com/ducklingmac/Shader-Studio.git`
@@ -79,19 +94,19 @@ Choose a mode, pick an effect chip, open **Edit code** to change it, and adjust 
    - Edge: `edge://extensions`
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the folder that contains `manifest.json` (the `extension` folder if you cloned the repository).
-5. Open any YouTube video and click the **Shader Studio** icon in the toolbar. Pin it with the puzzle-piece menu if you want it always visible.
+5. Open a YouTube video and click the <img src="docs/images/logo.png" alt="Shader Studio icon" width="18"> **Shader Studio** icon in the toolbar. Pin it with the puzzle-piece menu if you want it always visible.
+
+<details>
+<summary><b>Updating to a new version</b></summary>
+
+Download the new release (or `git pull`), open the extensions page and click the **reload** (circular arrow) button on the Shader Studio card. Your saved effects and settings are kept. New built-in effects are added to your list automatically, and effects you edited stay as you left them.
+
+</details>
 
 <details>
 <summary><b>Uninstalling</b></summary>
 
 Open the extensions page, find **Shader Studio for YouTube**, and click **Remove**. Your saved effects and settings are deleted with it. To keep an effect, copy its code from the editor first.
-
-</details>
-
-<details>
-<summary><b>Updating to a new version</b></summary>
-
-Download the new release (or `git pull`), then open the extensions page and click the **reload** (circular arrow) button on the Shader Studio card. Your saved effects and settings are kept.
 
 </details>
 
@@ -109,18 +124,19 @@ Turn them off while Shader Studio is on. Two scripts drawing on the same video f
 1. Open a YouTube video.
 2. Click the extension icon and choose a **mode**.
 3. Click an **effect chip** to switch effects. The video changes immediately.
-4. Tune the **Ambient light** sliders and the **Performance** preset.
+4. For the music visualizers, **click the page once** so the browser lets the extension listen.
+5. Tune the **Ambient light** sliders and the **Performance** preset.
 
 ### Modes
 
-| Mode | What you get | Keyboard |
-| --- | --- | --- |
-| **Off** | Plain YouTube, nothing running | `Alt`+`E` cycles through the modes in this order: |
-| **Ambient** | Only the soft glow behind the video | **Effect + Ambient** → **Effect only** → **Ambient only** → **Off** |
-| **Effect** | Only the video effect | |
-| **Both** | The effect, with the glow following it | |
+| Mode | What you get |
+| --- | --- |
+| **Off** | Plain YouTube, nothing running |
+| **Ambient** | Only the soft glow behind the video |
+| **Effect** | Only the video effect |
+| **Both** | The effect, with the glow following it |
 
-A small label in the corner of the player shows the new mode when you press `Alt`+`E`.
+Press `Alt`+`E` on YouTube to cycle: **Effect + Ambient** → **Effect only** → **Ambient only** → **Off**. A small label in the corner of the player shows the new mode.
 
 ### Performance
 
@@ -131,6 +147,31 @@ A small label in the corner of the player shows the new mode when you press `Alt
 | **High** | 100 % | 60 fps | 20 / second | Strong GPUs, big screens |
 
 It also saves work on its own: nothing is drawn while the tab is in the background or the video is scrolled out of view, a paused video refreshes slowly, and **Ambient only** never starts WebGL or the audio analyser.
+
+---
+
+## 🎞️ The built-in effects
+
+### Video effects
+
+| Effect | What it does | Reacts to music |
+| --- | --- | --- |
+| **Kaleidoscope** | Six mirrored slices of the middle of the video that slowly turn around. | No |
+| **Concert LED Wall** | Bass makes it zoom, beats flash and split the colours, and stage light beams sweep out from the centre. | Yes, strongly |
+| **Water Ripple** | Circular waves spread from the middle and get stronger with the bass. | Yes |
+
+### Music visualizers
+
+These three **hide the video completely**, draw only from the sound, and go **black when the music stops**.
+
+| Effect | What it does |
+| --- | --- |
+| **Beamer Kaleido** | Neon beads and petals on black in a 4, 6, 8 or 12-way mirror, seen through a slightly bulging lens. On a strong beat (at least 1.5 seconds apart) a burst plays: thin lines at the edge, a star in the middle, a dense pattern with turning colours, then it shrinks into tiny blue stars and goes dark. Overlapping colours burn white. Small glowing particles drift around at random speeds between bursts. |
+| **Spectrum Tunnel** | Frequency bars on the walls of a tunnel. The bars rush toward you, faster with the bass, and a bass hit sends a ring down the tunnel. |
+| **Rotating Geometry** | Two neon wireframe cubes turning inside each other, ray-marched on the GPU. They swell and spin faster with the bass. It is the heaviest effect: choose **Light** if your computer struggles. |
+
+> [!TIP]
+> Visualizers only listen after you click or press a key on the page once. This is a browser rule, and it also guarantees the extension can never mute your video.
 
 ---
 
@@ -232,24 +273,6 @@ vec3 customEffect(vec2 uv) {
 
 ---
 
-## 🎞️ The built-in effects
-
-| Effect | What it does | Reacts to music |
-| --- | --- | --- |
-| **Kaleidoscope** | Six mirrored slices of the middle of the video that slowly turn around. | No |
-| **Concert LED Wall** | Bass makes it zoom, beats flash and split the colours, and stage light beams sweep out from the centre. | Yes, strongly |
-| **Water Ripple** | Circular waves spread from the middle and get stronger with the bass. | Yes |
-| **Beamer Kaleido** | Neon beads and petals on black in a 4, 6, 8 or 12-way mirror, seen through a slightly bulging lens. A burst plays on a strong beat of the music (at least 1.5 seconds apart): thin lines at the edge, a star in the middle, a dense pattern with turning colours, then it shrinks into tiny blue stars and goes dark. Overlapping colours burn white. Between bursts small glowing particles drift around at random speeds and directions. Quiet music leaves long black gaps. | Yes, only with sound |
-| **Spectrum Tunnel** | Frequency bars on the walls of a tunnel. The bars rush toward you, faster with the bass, and a bass hit sends a ring down the tunnel. | Yes, only with sound |
-| **Rotating Geometry** | Two neon wireframe cubes turning inside each other (ray-marched on the GPU). They swell and spin faster with the bass. | Yes, only with sound |
-
-The three music visualizers hide the video completely and go black when the music stops. Click the page once after YouTube loads so the browser lets the extension listen. Rotating Geometry is the heaviest effect; pick the **Light** performance preset if your computer struggles.
-
-> [!WARNING]
-> Concert LED Wall can **flash and strobe** on strong beats, and Beamer Kaleido adds a soft white pulse on strong hits (never more than 2 per second). Avoid them if you are sensitive to flashing lights.
-
----
-
 ## 🔒 Privacy & security
 
 Shader Studio only changes how the video looks on your own screen. It has no server, no account and no tracking.
@@ -258,7 +281,7 @@ Shader Studio only changes how the video looks on your own screen. It has no ser
 - **One permission.** `storage`, used to remember your settings. It does **not** ask for tabs, history, cookies, browsing data or "all sites".
 - **Settings stay on your device.** They use `chrome.storage.local`, which is not synced to your browser account.
 - **No network.** The code contains no `fetch`, no WebSocket and no analytics. It loads no remote scripts and uses no `eval`.
-- **Your sound is not recorded.** The audio is analysed in memory to find the beat, then discarded.
+- **Your sound is not recorded.** The audio is analysed in memory to find the beat and the spectrum, then discarded.
 - **Effects are sandboxed by the GPU.** A custom effect is GLSL that runs on the graphics card. It can only compute colours. It cannot read the page, your cookies or the network.
 - **Strict content security policy** on the extension's own pages (`script-src 'self'`).
 - **Small and readable.** There is no build step and no dependencies. What you see in `extension/` is exactly what runs.
@@ -335,37 +358,44 @@ That is on purpose. In fullscreen the video fills the whole screen, so there is 
 
 ---
 
+---
+
 ## ⚠️ Known limits
 
 - Only `www.youtube.com` watch pages are supported (not YouTube Music, Shorts layouts or embedded players on other sites).
 - DRM-protected videos cannot be processed (see above).
 - YouTube changes its page structure from time to time. If the glow or the effect stops showing after a YouTube update, please [open an issue](https://github.com/ducklingmac/Shader-Studio/issues).
-- It is a **desktop browser extension**. It was tested on Brave on Linux. Chrome and Edge use the same engine and should behave the same. **Firefox is not supported yet** (planned), and neither are Safari or phone browsers.
+- It is a **desktop browser extension**, tested on Brave on Linux. Chrome and Edge use the same engine and should behave the same. Firefox support is planned; Safari and phone browsers are not.
 
 ## 🗂️ Project layout
 
 ```text
-shader-studio/
+Shader-Studio/
 ├── extension/
 │   ├── manifest.json     # Manifest V3, one permission, YouTube only
+│   ├── icons/            # toolbar and extension-page icons (16, 32, 48, 128 px)
 │   ├── shared.js         # wraps your customEffect() in a full shader and compiles it
 │   ├── defaults.js       # the 6 built-in effects (plain GLSL text)
+│   ├── audio.js          # spectrum, loudness and the flash safety limit
 │   ├── content.js        # runs on YouTube: renderer, audio analysis, ambient glow
 │   ├── popup.html        # the popup
 │   ├── popup.css
 │   └── popup.js          # popup logic: modes, effect editor, settings
-├── docs/images/          # banner and screenshots
+├── docs/images/          # logo, banner and screenshots
 ├── CHANGELOG.md
 ├── LICENSE
 └── README.md
 ```
 
-### How it works
+<details>
+<summary><b>How it works</b></summary>
 
 1. `content.js` finds YouTube's `<video>` and draws a WebGL canvas exactly on top of it.
-2. Each frame, the video is uploaded as a texture. Your `customEffect()` runs once per pixel on the GPU.
-3. A Web Audio analyser (in memory only) turns the sound into `uBass`, `uMid`, `uTreble`, `uBeat` and a 64-band spectrum. The page only does the work an effect asks for: no video upload if it never calls `pick()`, no audio analysis if it uses no sound variable, and no feedback buffer unless it uses `prev()` or `trail()`.
-4. For ambient light, the result is copied into a tiny 64×36 canvas that CSS stretches and blurs behind the player.
+2. Each frame, your `customEffect()` runs once per pixel on the GPU.
+3. A Web Audio analyser (in memory only) turns the sound into `uBass`, `uMid`, `uTreble`, `uBeat` and a 64-band spectrum. The page only does the work an effect asks for: the video is uploaded only if the effect calls `pick()`, audio is analysed only if it uses a sound variable, and the feedback buffer exists only if it uses `prev()` or `trail()`.
+4. For ambient light, the picture is copied into a tiny 64×36 canvas that CSS stretches and blurs behind the player.
+
+</details>
 
 ## 🧑‍💻 Development
 
@@ -378,12 +408,14 @@ for f in extension/*.js; do node --check "$f"; done
 
 Contributions are welcome: new built-in effects, bug fixes and ideas. Please open an issue first for larger changes.
 
-## 🗺️ Ideas for later
+## 🗺️ Roadmap
 
-- Export and import effects as JSON to share them
-- Per-effect speed and intensity sliders
-- More music visualizers (particles, ring spectrum, ASCII)
-- A Chrome Web Store release
+- [x] Four modes, ambient light, performance presets
+- [x] Music visualizers with a full spectrum and feedback trails
+- [ ] Firefox support
+- [ ] Easier effect creation: sliders for effect settings, a "copy AI prompt" button, export and import as JSON
+- [ ] More visualizers: particle storm, ring spectrum, ASCII wall
+- [ ] A Chrome Web Store release
 
 ## 📜 License
 

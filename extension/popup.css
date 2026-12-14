@@ -20,9 +20,8 @@ body {
 /* header */
 .top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .mark {
-  width: 34px; height: 34px; border-radius: 10px;
-  background: conic-gradient(from 200deg, var(--a1), var(--a2), #ff5fa2, var(--a1));
-  box-shadow: 0 0 18px rgba(124, 92, 255, 0.55);
+  width: 34px; height: 34px; border-radius: 9px;
+  box-shadow: 0 0 18px rgba(124, 92, 255, 0.45);
 }
 .name { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
 .tag { color: var(--muted); font-size: 12px; }
